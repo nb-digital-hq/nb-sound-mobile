@@ -3,6 +3,10 @@
 > **Estado:** Implementado. Protocolo `1`, compatible con NB Sound 1.0, que lo comprueba con respuestas doradas en
 > su propia suite.
 
+La prueba cruzada (`tool/contrato_cruzado.sh`, o `just contrato-pc`) ejecuta ese arnés del PC, que exporta lo que
+su servidor responde de verdad, y `test/contrato/pc_real_test.dart` lo lee con los modelos del teléfono campo a
+campo, también un estado por cada modo de la barra. Sin el PC al lado, esa prueba se omite.
+
 Todos los cuerpos son JSON en UTF-8. Las marcas de tiempo son ISO-8601 UTC con milisegundos y sufijo `Z`, de modo
 que el orden alfabético es el cronológico. El teléfono ignora los campos que no conoce: los cambios del PC son
 aditivos y un cambio incompatible se reflejaría en `version_protocolo`.
@@ -62,10 +66,16 @@ Devuelve las entidades con `sync_version > since`: `pistas`, `albums`, `artistas
 `perfil`, junto con `sync_version_actual`, `next_since` y `has_more`. El teléfono pide páginas de 500 y aplica cada
 una en una transacción; si una página falla, repite con el mismo `since`. Las URL de medios son relativas.
 
+El PC puede borrar una entidad y recrearla con el mismo id (SQLite reutiliza el último). Por eso una tumba solo
+borra si su `sync_version` es mayor que la de esa entidad en la misma página, y una entidad recreada en una página
+posterior no cuenta como borrada.
+
 Una pista trae además `verificada` (`false` si en el PC se importó sin identificar). Una playlist de una sesión del
 DJ Privado trae `subtipo: "dj_privado"`, `descripcion` y un objeto `dj` con su actuación: `sesion_id`, `revision`,
 `contenido_editable` (siempre `false`), `audio_url` (`null` mientras el PC la renderiza), `hash_sha256`, `bytes`,
-`duracion_seg` y `capitulos` (`pista_id`, `posicion`, `inicio_seg`, `manda_seg`). Las demás playlists no lo traen.
+`duracion_seg` y `capitulos` (`pista_id`, `posicion`, `inicio_seg`, `manda_seg` y `mapa`: pares
+`[segundo del audio, segundo de la canción]` con los que el teléfono sitúa la letra dentro de la actuación; entre dos
+pares avanza en línea recta y tras el último, a velocidad nominal; un PC anterior no lo envía y entonces no hay letra). Las demás playlists no lo traen.
 Una letra nueva o cambiada en el PC sube la versión de su pista. Los mashups añadidos a la biblioteca del PC son
 pistas normales del artista DJ MashUps.
 
@@ -127,11 +137,22 @@ WebSocket con el mismo token. El PC envía un primer mensaje `estado` al conecta
   "pista": { "id": 1, "titulo": "…", "artista": "…", "album": "…", "duracion_seg": 180, "cover_url": "…" },
   "posicion_seg": 42.3, "volumen": 80, "modo_repeticion": "ninguno",
   "aleatorio": false, "karaoke_activo": false, "karaoke_disponible": true,
-  "indice_cola": 4, "dj_activo": false }
+  "indice_cola": 4, "dj_activo": false,
+  "modo": "radio", "modo_titulo": "Rock clásico" }
 ```
 
 `modo_repeticion` usa el vocabulario del PC: `ninguno`, `uno`, `todo`. Con `dj_activo` el PC tiene el control y el
 teléfono deshabilita sus órdenes.
+
+`modo` dice qué suena en el PC, con el mismo orden que su barra: `ciego`, `radio`, `vivo`, `mashup`, `dj` o `normal`.
+`modo_titulo` es el nombre de la emisora, de la sesión del DJ o del mashup, y `titulo_vivo` lo que anuncia una
+emisora en vivo. Los tres son aditivos: un PC que no los envía vale `normal`. A ciegas no llega `pista`, en vivo puede
+no llegar, y un mashup llega con su pista de la biblioteca (su portada). El teléfono enseña con ellos los mismos
+controles que la barra del PC en cada modo.
+
+Con el DJ Privado llega también `dj: {sesion_id, posicion, en_cancion_seg}`: la sesión, la posición en ella de la
+canción que suena y lo que lleva oyéndose desde que entró en la mezcla. Al volver a sonar en el teléfono, este retoma
+la actuación de esa sesión desde la misma canción y el mismo punto, si la tiene lista.
 
 ### 5.1 Cola
 
@@ -155,6 +176,18 @@ Mensaje `{"tipo": "cola", "items": [...], "indice": n}`, que el PC publica ante 
 | `remove_queue` | `indice` |
 | `reproducir_pista` | `pista_id`, `posicion_seg` |
 | `encolar_pista` | `pista_id` |
+| `radio_sintonizar` | `clave`, `desfase_min`, `ids`, `indice`, `posicion_seg?` |
+| `radio_salir` | — |
+| `dj_reproducir` | `sesion_id`, `posicion`, `en_cancion_seg`, `reproducir` |
+
+`radio_sintonizar` pide al PC la emisora propia con esa `clave` (la misma en los dos equipos): el PC entra en su
+radio con su reloj y su locutor, y su estado dice `modo: "radio"`. `desfase_min` es el desfase horario del teléfono,
+para las franjas y la hora del locutor. Si el PC no tiene esa emisora, suena `ids` desde `posicion_seg` sin
+aleatorio, que es la emisión que calculó el teléfono. `radio_salir` deja la radio del PC y vuelve su cola.
+
+`dj_reproducir` es el traspaso de una actuación del DJ Privado: el PC toca la sesión `sesion_id` (la de la playlist)
+desde su canción `posicion`, `en_cancion_seg` segundos después de que empezara a oírse en la actuación, con las
+mezclas en vivo. Con `reproducir: false` llega en pausa.
 
 Cada orden recibe `{"tipo": "ack", ...}`; el estado que cuenta es el siguiente mensaje `estado`.
 

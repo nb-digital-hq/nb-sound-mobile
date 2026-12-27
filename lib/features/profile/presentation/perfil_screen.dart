@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/theme/nb_estilo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
@@ -363,7 +364,7 @@ class _Stat extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
         decoration: BoxDecoration(
           color: c.bg2,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(context.estilo.radioFila),
           border: Border.all(color: c.line),
         ),
         child: Column(

@@ -280,19 +280,19 @@ final Provider<List<Album>> exploraAlbumsProvider = Provider<List<Album>>((
 });
 
 // ── Detalle ────────────────────────────────────────────────────────────────
-final albumProvider = FutureProvider.family<Album?, int>((Ref ref, int id) {
-  return ref.watch(catalogDaoProvider).getAlbum(id);
+final albumProvider = StreamProvider.family<Album?, int>((Ref ref, int id) {
+  return ref.watch(catalogDaoProvider).watchAlbum(id);
 });
 
-final artistaProvider = FutureProvider.family<Artista?, int>((Ref ref, int id) {
-  return ref.watch(catalogDaoProvider).getArtista(id);
+final artistaProvider = StreamProvider.family<Artista?, int>((Ref ref, int id) {
+  return ref.watch(catalogDaoProvider).watchArtista(id);
 });
 
-final playlistProvider = FutureProvider.family<Playlist?, int>((
+final playlistProvider = StreamProvider.family<Playlist?, int>((
   Ref ref,
   int id,
 ) {
-  return ref.watch(catalogDaoProvider).getPlaylist(id);
+  return ref.watch(catalogDaoProvider).watchPlaylist(id);
 });
 
 final pistasDeAlbumProvider = StreamProvider.family<List<Pista>, int>((

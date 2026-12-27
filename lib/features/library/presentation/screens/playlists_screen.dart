@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../../../../core/search/fuzzy.dart';
 import '../../../../data/db/database.dart';
 import '../../../../shared/widgets/scroll_persistido.dart';
 import '../../../../shared/theme/nb_colors.dart';
+import '../../../../shared/theme/nb_tokens.dart';
 import '../../../../shared/theme/nb_theme.dart';
 import '../../../../shared/util/responsive.dart';
 import '../../../../shared/widgets/app_icons.dart';
@@ -425,15 +428,24 @@ class _Grid extends StatelessWidget {
     // La cuadrícula pequeña añade 2 columnas sobre la mediana (celdas menores),
     // igual que en la Biblioteca; con las mismas columnas serían idénticas.
     final int base = gridColumns(MediaQuery.sizeOf(context).width);
-    final int cols = vista == LibraryViewMode.gridPequena ? base + 2 : base;
-    return GridView.count(
-      crossAxisCount: cols,
-      mainAxisSpacing: 18,
-      crossAxisSpacing: 16,
-      childAspectRatio: 0.82,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: children,
+    final bool mosaico = vista == LibraryViewMode.mosaico;
+    final int cols = switch (vista) {
+      LibraryViewMode.gridPequena => base + 2,
+      LibraryViewMode.gridGrande => math.max(1, base - 1),
+      LibraryViewMode.mosaico => base + 1,
+      _ => base,
+    };
+    return SoloPortadas(
+      activo: mosaico,
+      child: GridView.count(
+        crossAxisCount: cols,
+        mainAxisSpacing: mosaico ? NbSpace.xs : 18,
+        crossAxisSpacing: mosaico ? NbSpace.xs : 16,
+        childAspectRatio: mosaico ? 1 : 0.82,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        children: children,
+      ),
     );
   }
 }

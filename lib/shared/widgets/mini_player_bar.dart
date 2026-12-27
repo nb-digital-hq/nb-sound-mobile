@@ -7,6 +7,8 @@ import '../../features/player/application/cover_prefetch.dart';
 import '../../features/player/application/playback.dart';
 import '../../features/remote_control/presentation/destination_sheet.dart';
 import '../../features/sync/application/conexion_provider.dart';
+import '../../features/player/domain/modo_reproduccion.dart';
+import 'app_icons.dart';
 import 'mini_player.dart';
 import '../../core/i18n/i18n.dart';
 
@@ -37,13 +39,16 @@ class MiniPlayerBar extends ConsumerWidget {
     // atenúa "Mi PC" mientras no está conectado.
     final bool puedeCast =
         ref.watch(conexionPcProvider) != ConexionEstado.sinEnlace;
+    final ControlesModo ctl = np.controles;
     final Widget bar = Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
       child: MiniPlayer(
+        etiqueta: etiquetaJuntoAlIcono(np),
+        etiquetaSemantica: etiquetaDeLoQueSuena(np),
+        iconoEtiqueta: np.isRemote ? AppIcons.laptop : AppIcons.phone,
+        mostrarProgreso: ctl.progreso,
         title: np.title,
-        subtitle: np.isRemote
-            ? tr('{artist} · en tu PC', {'artist': np.artist})
-            : np.artist,
+        subtitle: np.artist,
         cover: ref
             .watch(coverResolverProvider)
             .imageFor(np.coverPath, cacheWidth: coverCachePx(context, 44)),
@@ -52,11 +57,40 @@ class MiniPlayerBar extends ConsumerWidget {
         progress: np.progress,
         onTap: () => context.push('/player'),
         onToggle: () => ref.read(playbackActionsProvider).togglePlay(),
-        onPrev: () => ref.read(playbackActionsProvider).prev(),
-        onNext: () => ref.read(playbackActionsProvider).next(),
+        onPrev: ctl.saltos
+            ? () => ref.read(playbackActionsProvider).prev()
+            : null,
+        onNext: ctl.saltos
+            ? () => ref.read(playbackActionsProvider).next()
+            : null,
         onCast: puedeCast ? () => mostrarSelectorDestino(context, ref) : null,
       ),
     );
     return safeAreaBottom ? SafeArea(top: false, child: bar) : bar;
   }
 }
+
+/// Dónde y qué suena, en una línea: «En tu PC · Radio · 98.5 · Rock».
+/// Lo largo (el nombre de la emisora o la sesión) va al final, que es lo que se
+/// corta si no cabe: dónde y en qué modo se leen siempre. El nombre del modo no
+/// se repite si ya es el título o el subtítulo.
+String etiquetaDeLoQueSuena(NowPlaying np) =>
+    <String>[_lugar(np), ..._queSuena(np)].join(' · ');
+
+/// Al lado del icono del teléfono o del PC, que ya dice dónde: el modo y su
+/// nombre («DJ Privado · Sesión de noche»), o el lugar si es música normal.
+/// Con los botones del mini no cabe todo junto.
+String etiquetaJuntoAlIcono(NowPlaying np) {
+  final List<String> que = _queSuena(np);
+  return que.isEmpty ? _lugar(np) : que.join(' · ');
+}
+
+String _lugar(NowPlaying np) =>
+    np.isRemote ? tr('En tu PC') : tr('En este teléfono');
+
+List<String> _queSuena(NowPlaying np) => <String>[
+  ?np.modo.etiqueta,
+  if (np.modoTitulo case final String n
+      when n.isNotEmpty && n != np.title && n != np.artist)
+    n,
+];

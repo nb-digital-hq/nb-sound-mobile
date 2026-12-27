@@ -69,6 +69,7 @@ class SyncRepository {
   Future<SyncResult> sync(PairedPc pc, {int pageLimit = 500}) async {
     final _PullStats pull = await _pullManifest(pc, pageLimit: pageLimit);
     final HistoryUploadResponse push = await _pushHistory(pc);
+    await _pullEmisoras(pc);
     return SyncResult(
       syncVersion: pull.syncVersion,
       pistas: pull.pistas,
@@ -87,6 +88,30 @@ class SyncRepository {
     );
   }
 
+  /// Clave de `sync_state` con las emisoras resueltas por el PC (JSON).
+  static const String kRadioPc = 'radio_pc';
+
+  /// Las emisoras del PC (energía, calma, redescubrimiento, por horario…),
+  /// resueltas allí para que suenen idénticas. Un PC sin la ruta deja la radio
+  /// del teléfono como estaba.
+  Future<void> _pullEmisoras(PairedPc pc) async {
+    try {
+      final Response<dynamic> res = await dioFor(
+        pc,
+      ).get<dynamic>('/api/v1/radio/stations');
+      final Object? data = res.data is String
+          ? jsonDecode(res.data as String)
+          : res.data;
+      if (data is Map<String, dynamic> && data['formato'] == 1) {
+        await db.syncStateDao.setValor(kRadioPc, jsonEncode(data));
+      }
+    } on DioException {
+      // PC anterior a 1.1 o sin red: se conserva lo último recibido.
+    } on FormatException {
+      // Respuesta ilegible: igual.
+    }
+  }
+
   // ── Manifest delta (paginado, transaccional, reanudable) ─────────────────
   Future<_PullStats> _pullManifest(
     PairedPc pc, {
@@ -97,7 +122,16 @@ class SyncRepository {
     // La primera sync (`since == 0`) trae el catálogo entero: no se recolectan ids
     // de delta (nada descargado que propagar y la lista sería enorme). Los
     // tombstones sí se recolectan siempre (son pocos y borran media huérfana).
-    final bool coleccionarDelta = since > 0;
+    final int? deltaDesde = since > 0 ? since : null;
+    // Reparación única: antes, una tumba vieja podía borrar una entidad que el
+    // PC había recreado con el mismo id en la misma página, y el delta ya no la
+    // volvía a traer. Un catálogo completo, una vez, recupera lo perdido.
+    final bool reparar =
+        since > 0 &&
+        await db.syncStateDao.getValor(SyncStateDao.kReparacionTumbas) == null;
+    if (reparar) {
+      since = 0;
+    }
     final _PullStats stats = _PullStats();
 
     while (true) {
@@ -107,7 +141,7 @@ class SyncRepository {
       );
       final ManifestDto m = ManifestDto.fromJson(_asMap(res.data));
       await _applyPage(m);
-      stats.add(m, coleccionarDelta: coleccionarDelta);
+      stats.add(m, deltaDesde: deltaDesde);
 
       if (m.hasMore) {
         // Avanza el cursor; NO se persiste ultima_sync_version hasta el final
@@ -115,6 +149,9 @@ class SyncRepository {
         since = m.nextSince;
       } else {
         await db.syncStateDao.setUltimaSyncVersion(m.syncVersionActual);
+        if (reparar) {
+          await db.syncStateDao.setValor(SyncStateDao.kReparacionTumbas, '1');
+        }
         stats.syncVersion = m.syncVersionActual;
         return stats;
       }
@@ -145,8 +182,14 @@ class SyncRepository {
         ]);
         await db.catalogDao.replacePlaylistPistas(pl.id, toPlaylistPistas(pl));
       }
+      // Una tumba solo borra si es posterior a lo que llega de esa entidad en
+      // esta misma página: el PC puede borrar algo y recrearlo con el mismo id
+      // (SQLite reutiliza el último), y entonces la versión nueva es la que vale.
+      final Map<String, int> vivas = versionesDePagina(m);
       for (final TombstoneDto t in m.tombstones) {
-        await _applyTombstone(t);
+        if (t.syncVersion > (vivas['${t.entidad}:${t.entidadId}'] ?? -1)) {
+          await _applyTombstone(t);
+        }
       }
       // Reconciliación de favoritos: el PC gana si su timestamp es posterior.
       for (final PistaDto p in m.pistas) {
@@ -253,6 +296,31 @@ class SyncRepository {
       data is Map<String, dynamic> ? data : <String, dynamic>{};
 }
 
+/// La versión más alta de cada entidad (`'pista:12'`) que llega viva en [m].
+Map<String, int> versionesDePagina(ManifestDto m) {
+  final Map<String, int> v = <String, int>{};
+  void marcar(String entidad, int id, int version) {
+    final String k = '$entidad:$id';
+    if (version > (v[k] ?? -1)) {
+      v[k] = version;
+    }
+  }
+
+  for (final PistaDto p in m.pistas) {
+    marcar('pista', p.id, p.syncVersion);
+  }
+  for (final AlbumDto a in m.albums) {
+    marcar('album', a.id, a.syncVersion);
+  }
+  for (final ArtistaDto a in m.artistas) {
+    marcar('artista', a.id, a.syncVersion);
+  }
+  for (final PlaylistDto p in m.playlists) {
+    marcar('playlist', p.id, p.syncVersion);
+  }
+  return v;
+}
+
 class _PullStats {
   int syncVersion = 0;
   int pistas = 0;
@@ -268,25 +336,66 @@ class _PullStats {
   final Set<int> albumsBorrados = <int>{};
   final Set<int> artistasBorrados = <int>{};
 
-  void add(ManifestDto m, {required bool coleccionarDelta}) {
+  /// Última versión vista de cada entidad en esta sync, viva o borrada: decide
+  /// si al final cuenta como borrada (su media se limpia) o como recreada.
+  final Map<String, int> _ultimaViva = <String, int>{};
+  final Map<String, int> _ultimaTumba = <String, int>{};
+
+  /// [deltaDesde]: solo cuenta como cambiado lo posterior a esa versión (en la
+  /// reparación llega el catálogo entero, pero solo lo nuevo se propaga); null
+  /// en la primera sync, que no propaga nada.
+  void add(ManifestDto m, {required int? deltaDesde}) {
     pistas += m.pistas.length;
     albums += m.albums.length;
     artistas += m.artistas.length;
     playlists += m.playlists.length;
     tombstones += m.tombstones.length;
-    if (coleccionarDelta) {
-      pistasDelta.addAll(m.pistas.map((PistaDto p) => p.id));
-      albumsDelta.addAll(m.albums.map((AlbumDto a) => a.id));
-      artistasDelta.addAll(m.artistas.map((ArtistaDto a) => a.id));
+    if (deltaDesde != null) {
+      for (final PistaDto p in m.pistas) {
+        if (p.syncVersion > deltaDesde) {
+          pistasDelta.add(p.id);
+        }
+      }
+      for (final AlbumDto a in m.albums) {
+        if (a.syncVersion > deltaDesde) {
+          albumsDelta.add(a.id);
+        }
+      }
+      for (final ArtistaDto a in m.artistas) {
+        if (a.syncVersion > deltaDesde) {
+          artistasDelta.add(a.id);
+        }
+      }
     }
+    versionesDePagina(m).forEach((String k, int v) {
+      if (v > (_ultimaViva[k] ?? -1)) {
+        _ultimaViva[k] = v;
+      }
+    });
     for (final TombstoneDto t in m.tombstones) {
-      switch (t.entidad) {
-        case 'pista':
-          pistasBorradas.add(t.entidadId);
-        case 'album':
-          albumsBorrados.add(t.entidadId);
-        case 'artista':
-          artistasBorrados.add(t.entidadId);
+      final String k = '${t.entidad}:${t.entidadId}';
+      if (t.syncVersion > (_ultimaTumba[k] ?? -1)) {
+        _ultimaTumba[k] = t.syncVersion;
+      }
+    }
+    pistasBorradas
+      ..clear()
+      ..addAll(_borradas('pista'));
+    albumsBorrados
+      ..clear()
+      ..addAll(_borradas('album'));
+    artistasBorrados
+      ..clear()
+      ..addAll(_borradas('artista'));
+  }
+
+  /// Ids de [entidad] cuya última noticia en esta sync es una tumba.
+  Iterable<int> _borradas(String entidad) sync* {
+    for (final MapEntry<String, int> e in _ultimaTumba.entries) {
+      final int i = e.key.indexOf(':');
+      if (e.key.substring(0, i) == entidad &&
+          e.value > (_ultimaViva[e.key] ?? -1)) {
+        yield int.parse(e.key.substring(i + 1));
       }
     }
   }

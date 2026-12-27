@@ -14,6 +14,8 @@ import '../../../../shared/util/plural.dart';
 import '../../../offline/application/image_resolver.dart';
 import '../../../player/application/playback.dart';
 import '../../application/library_providers.dart';
+import '../../../radio/domain/emisoras.dart';
+import '../../../radio/presentation/convertir_emisora_button.dart';
 import '../widgets/collection_actions.dart';
 import '../widgets/library_cards.dart';
 import '../widgets/pista_list.dart';
@@ -120,6 +122,14 @@ class ArtistDetailScreen extends ConsumerWidget {
                             ),
                           ),
                           ShuffleCollectionButton(pistas: pistas),
+                          ConvertirEmisoraButton(
+                            origen: OrigenEmisora.artista,
+                            id: artistId,
+                            tema: artista?.nombre ?? '',
+                            canciones: pistas
+                                .where((Pista p) => p.id > 0)
+                                .length,
+                          ),
                         ],
                       ),
                     ],

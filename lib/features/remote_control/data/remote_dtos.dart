@@ -37,6 +37,20 @@ abstract class RemotePistaDto with _$RemotePistaDto {
       _$RemotePistaDtoFromJson(json);
 }
 
+/// Por dónde va la sesión del DJ en el PC: la canción (su posición en la
+/// sesión) y lo que lleva oyéndose desde que entró en la mezcla.
+@freezed
+abstract class RemoteDjDto with _$RemoteDjDto {
+  const factory RemoteDjDto({
+    required int sesionId,
+    @Default(0) int posicion,
+    @Default(0) double enCancionSeg,
+  }) = _RemoteDjDto;
+
+  factory RemoteDjDto.fromJson(Map<String, dynamic> json) =>
+      _$RemoteDjDtoFromJson(json);
+}
+
 /// Frame de estado del reproductor del PC (push → móvil).
 @freezed
 abstract class RemoteEstadoDto with _$RemoteEstadoDto {
@@ -58,6 +72,15 @@ abstract class RemoteEstadoDto with _$RemoteEstadoDto {
     // comandos del móvil quedan bloqueados hasta que la sesión termine. El campo
     // es aditivo; si el PC no lo envía (versión vieja), por defecto false.
     @Default(false) bool djActivo,
+    // Qué suena en el PC (aditivo; un PC anterior no lo envía y vale `normal`):
+    // `normal`, `radio`, `vivo`, `dj`, `mashup` o `ciego`, el nombre de la
+    // emisora, la sesión o el mashup, y en vivo lo que anuncia la emisora.
+    @Default('normal') String modo,
+    String? modoTitulo,
+    String? tituloVivo,
+    // Con el DJ Privado, dónde va su sesión: el teléfono la retoma en su
+    // actuación al volver a sonar aquí.
+    RemoteDjDto? dj,
   }) = _RemoteEstadoDto;
 
   factory RemoteEstadoDto.fromJson(Map<String, dynamic> json) =>

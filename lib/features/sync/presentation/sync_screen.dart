@@ -1,14 +1,18 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/theme/nb_estilo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/security/secure_store.dart';
 import '../../../shared/theme/nb_colors.dart';
 import '../../../shared/theme/nb_theme.dart';
 import '../../../shared/widgets/app_icons.dart';
+import '../../../shared/widgets/aviso.dart';
 import '../../../shared/widgets/sub_header.dart';
+import '../../suite/application/suite_providers.dart';
 import '../application/conexion_provider.dart';
 import '../application/sync_controller.dart';
 import '../../../core/i18n/i18n.dart';
@@ -82,7 +86,9 @@ class _Intro extends ConsumerWidget {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: c.bg2,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(
+                      context.estilo.radioTarjeta,
+                    ),
                     border: Border.all(color: c.line),
                   ),
                   child: Column(
@@ -116,7 +122,9 @@ class _Intro extends ConsumerWidget {
                       foregroundColor: c.ink,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          context.estilo.radioFila,
+                        ),
                       ),
                     ),
                     icon: Icon(AppIcons.qr, color: c.ink),
@@ -144,7 +152,9 @@ class _Intro extends ConsumerWidget {
                       side: BorderSide(color: c.line2),
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          context.estilo.radioFila,
+                        ),
                       ),
                     ),
                     icon: Icon(AppIcons.laptop, color: c.text2, size: 18),
@@ -283,7 +293,7 @@ class _ManualIpSheetState extends ConsumerState<_ManualIpSheet> {
                 foregroundColor: c.ink,
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(context.estilo.radioFila),
                 ),
               ),
               child: Text(
@@ -311,11 +321,11 @@ class _ManualIpSheetState extends ConsumerState<_ManualIpSheet> {
       filled: true,
       fillColor: c.bg,
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.estilo.radioFila),
         borderSide: BorderSide(color: c.line2),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.estilo.radioFila),
         borderSide: BorderSide(color: c.accent),
       ),
     );
@@ -342,7 +352,40 @@ class _ScannerState extends ConsumerState<_Scanner> {
       return;
     }
     _manejado = true;
+    // El QR único de NB Mesh y el del Modo fiesta no son de emparejamiento:
+    // el primero lo gestiona NB Hub; el segundo abre el Modo fiesta.
+    switch (clasificarLectura(raw)) {
+      case LecturaSuite.mesh:
+        ref.read(syncControllerProvider.notifier).cancel();
+        unawaited(_entregarAHub(raw));
+        return;
+      case LecturaSuite.fiesta:
+        ref.read(syncControllerProvider.notifier).cancel();
+        // La pestaña Fiesta se une sola con el enlace (y avisa si no puede).
+        context.go(
+          Uri(
+            path: '/fiesta',
+            queryParameters: <String, String>{'u': raw},
+          ).toString(),
+        );
+        return;
+      case LecturaSuite.ninguna:
+        break;
+    }
     ref.read(syncControllerProvider.notifier).onQrDetected(raw);
+  }
+
+  Future<void> _entregarAHub(String raw) async {
+    final BuildContext ctx = context;
+    final bool ok = await abrirHub(mesh: raw);
+    if (!ok && ctx.mounted) {
+      avisar(
+        ctx,
+        tr(
+          'Ese código vincula el teléfono con toda la suite y lo gestiona NB Hub. Instala NB Hub en este teléfono para usarlo.',
+        ),
+      );
+    }
   }
 
   void _onCamara(CameraController? _, Exception? error) {
@@ -390,7 +433,9 @@ class _ScannerState extends ConsumerState<_Scanner> {
               height: 240,
               decoration: BoxDecoration(
                 border: Border.all(color: const Color(0xFF1FD4E6), width: 3),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(
+                  context.estilo.radioTarjeta,
+                ),
               ),
             ),
           ),
@@ -573,7 +618,9 @@ class _Connected extends ConsumerWidget {
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: c.bg2,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(
+                      context.estilo.radioTarjeta,
+                    ),
                     border: Border.all(color: c.line),
                   ),
                   child: Row(
@@ -583,7 +630,9 @@ class _Connected extends ConsumerWidget {
                         height: 52,
                         decoration: BoxDecoration(
                           color: c.soft,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(
+                            context.estilo.radioFila,
+                          ),
                         ),
                         child: Icon(AppIcons.laptop, color: c.accent),
                       ),
@@ -656,7 +705,9 @@ class _Connected extends ConsumerWidget {
                         side: BorderSide(color: estadoColor),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(
+                            context.estilo.radioFila,
+                          ),
                         ),
                       ),
                       icon: Icon(
@@ -690,7 +741,9 @@ class _Connected extends ConsumerWidget {
                       foregroundColor: c.ink,
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          context.estilo.radioFila,
+                        ),
                       ),
                     ),
                     icon: s.syncing
@@ -799,7 +852,9 @@ class _Connected extends ConsumerWidget {
                       side: BorderSide(color: c.line2),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(
+                          context.estilo.radioFila,
+                        ),
                       ),
                     ),
                     child: Text(tr('Desconectar')),
@@ -834,7 +889,7 @@ class _TipsConexion extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.bg2,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(context.estilo.radioFila),
         border: Border.all(color: c.line),
       ),
       child: Column(
@@ -897,7 +952,7 @@ class _InfoTile extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.bg2,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(context.estilo.radioFila),
         border: Border.all(color: c.line),
       ),
       child: Text(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../shared/theme/nb_estilo.dart';
 
 import '../../../shared/theme/nb_colors.dart';
 import '../../../shared/theme/nb_theme.dart';
@@ -244,7 +245,7 @@ class _PresetChip extends StatelessWidget {
     return Material(
       color: activo ? c.soft : c.bg2,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(context.estilo.radioTarjeta),
         side: BorderSide(color: activo ? c.accent : c.line2),
       ),
       clipBehavior: Clip.antiAlias,
@@ -285,7 +286,6 @@ class _SwitchTile extends StatelessWidget {
     final NbColors c = context.nb;
     return SwitchListTile(
       value: valor,
-      activeThumbColor: c.accent,
       onChanged: onChanged,
       title: Text(
         titulo,

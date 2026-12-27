@@ -152,6 +152,9 @@ abstract class CapituloDjDto with _$CapituloDjDto {
     @Default(0) int posicion,
     @Default(0) double inicioSeg,
     @Default(0) double mandaSeg,
+
+    /// Por dónde va la canción: pares `[segundo del audio, segundo de la canción]`.
+    @Default(<List<double>>[]) List<List<double>> mapa,
   }) = _CapituloDjDto;
 
   factory CapituloDjDto.fromJson(Map<String, dynamic> json) =>

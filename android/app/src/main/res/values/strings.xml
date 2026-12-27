@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NB Sound</string>
-    <string name="widget_compact_label">Reproductor compacto</string>
-    <string name="widget_card_label">Tarjeta de reproducción</string>
-    <string name="widget_quick_label">Accesos rápidos</string>
-    <string name="widget_compact_description">Reproductor compacto con carátula y controles rápidos</string>
-    <string name="widget_card_description">Tarjeta de reproducción con carátula amplia y controles</string>
-    <string name="widget_quick_actions_description">Accesos rápidos a reanudar, favoritas, biblioteca y conectar</string>
+    <string name="widget_compact_label">NB Sound · Compacto</string>
+    <string name="widget_card_label">NB Sound · Tarjeta</string>
+    <string name="widget_quick_label">NB Sound · Accesos rápidos</string>
+    <string name="widget_compact_description">Portada, canción, destino y controles en una fila</string>
+    <string name="widget_card_description">Portada, canción, destino (teléfono o PC) y controles completos</string>
+    <string name="widget_quick_actions_description">Reanudar, favoritas, biblioteca y destino de reproducción</string>
     <string name="widget_nada">Sin reproducción activa</string>
     <string name="widget_toca_reproducir">Toca para reproducir</string>
     <string name="widget_te_espera">Tu biblioteca te espera</string>
@@ -19,4 +19,9 @@
     <string name="accion_siguiente">Siguiente pista</string>
     <string name="accion_anterior">Pista anterior</string>
     <string name="desconocido">Desconocido</string>
+    <string name="widget_large_label">NB Sound · Portada grande</string>
+    <string name="widget_large_description">La portada en grande con la canción, el destino y los controles</string>
+    <string name="widget_en_pc">En el PC</string>
+    <string name="widget_en_telefono">En este teléfono</string>
+    <string name="widget_destino_pc">Elegir destino (sonando en el PC)</string>
 </resources>

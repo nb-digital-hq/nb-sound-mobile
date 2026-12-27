@@ -1,5 +1,6 @@
 import '../../../local_media/application/local_media_mapper.dart';
 import 'dart:async';
+import '../../../../shared/theme/nb_estilo.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,10 +16,9 @@ import '../../../../shared/widgets/chip_pill.dart';
 import '../../../../shared/widgets/cover.dart';
 import '../../../../shared/widgets/placeholder_body.dart';
 import '../../../../shared/widgets/section_head.dart';
-import '../../../../shared/widgets/top_bar.dart';
+import '../../../../shared/widgets/sub_header.dart';
 import '../../../offline/application/image_resolver.dart';
 import '../../../player/application/playback.dart';
-import '../../../profile/application/profile_providers.dart';
 import '../../application/library_providers.dart';
 import '../../application/recientes_busqueda.dart';
 import '../../application/search_providers.dart';
@@ -158,63 +158,75 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
     final String query = ref.watch(busquedaQueryProvider);
     final ResultadosBusqueda resultados = ref.watch(resultadosBusquedaProvider);
 
-    // Pestaña raíz: atrás cerraría la app. Si hay búsqueda activa, se intercepta
-    // para limpiarla (y cerrar el teclado) en lugar de salir.
-    return PopScope<Object?>(
-      canPop: query.isEmpty,
-      onPopInvokedWithResult: (bool didPop, Object? result) {
-        if (didPop) {
-          return;
-        }
-        _limpiar();
-        FocusScope.of(context).unfocus();
-      },
-      child: Column(
-        children: <Widget>[
-          TopBar(
-            title: tr('Buscar'),
-            onProfile: () => context.push('/profile'),
-            avatarInicial: ref.watch(inicialPerfilProvider),
-            avatarFoto: ref.watch(avatarPerfilProvider),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-            child: TextField(
-              controller: _controller,
-              onChanged: _onChanged,
-              textInputAction: TextInputAction.search,
-              style: TextStyle(
-                fontFamily: NbFonts.ui,
-                fontSize: 15,
-                color: c.text,
-              ),
-              decoration: InputDecoration(
-                hintText: tr('Canciones, artistas, álbumes, playlists'),
-                hintStyle: TextStyle(color: c.text3, fontFamily: NbFonts.ui),
-                prefixIcon: Icon(AppIcons.search, color: c.text3, size: 20),
-                suffixIcon: query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: Icon(AppIcons.close, color: c.text3, size: 18),
-                        onPressed: _limpiar,
+    // Si hay búsqueda activa, atrás primero la limpia (y cierra el teclado);
+    // con el campo vacío, vuelve a la pestaña desde la que se abrió.
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        bottom: false,
+        child: PopScope<Object?>(
+          canPop: query.isEmpty,
+          onPopInvokedWithResult: (bool didPop, Object? result) {
+            if (didPop) {
+              return;
+            }
+            _limpiar();
+            FocusScope.of(context).unfocus();
+          },
+          child: Column(
+            children: <Widget>[
+              SubHeader(title: tr('Buscar')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                child: TextField(
+                  controller: _controller,
+                  // Se abre desde la lupa para escribir: el teclado sale ya.
+                  autofocus: true,
+                  onChanged: _onChanged,
+                  textInputAction: TextInputAction.search,
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontSize: 15,
+                    color: c.text,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: tr('Canciones, artistas, álbumes, playlists'),
+                    hintStyle: TextStyle(
+                      color: c.text3,
+                      fontFamily: NbFonts.ui,
+                    ),
+                    prefixIcon: Icon(AppIcons.search, color: c.text3, size: 20),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: Icon(
+                              AppIcons.close,
+                              color: c.text3,
+                              size: 18,
+                            ),
+                            onPressed: _limpiar,
+                          ),
+                    filled: true,
+                    fillColor: c.bg2,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(
+                        context.estilo.radioFila,
                       ),
-                filled: true,
-                fillColor: c.bg2,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide.none,
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  ),
                 ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
               ),
-            ),
+              if (query.trim().isNotEmpty && !resultados.estaVacio)
+                _ChipsFiltro(
+                  actual: _filtro,
+                  onSelect: (_Filtro f) => setState(() => _filtro = f),
+                ),
+              Expanded(child: MaxWidth(child: _body(query, resultados))),
+            ],
           ),
-          if (query.trim().isNotEmpty && !resultados.estaVacio)
-            _ChipsFiltro(
-              actual: _filtro,
-              onSelect: (_Filtro f) => setState(() => _filtro = f),
-            ),
-          Expanded(child: MaxWidth(child: _body(query, resultados))),
-        ],
+        ),
       ),
     );
   }
@@ -483,7 +495,7 @@ class _MejorResultado extends ConsumerWidget {
           SectionHead(title: tr('Mejor resultado')),
           Material(
             color: c.bg2,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(context.estilo.radioFila),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: onTap,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/nb_colors.dart';
+import '../theme/nb_estilo.dart';
 import '../theme/nb_theme.dart';
 
 /// Cuerpo provisional para pantallas aún sin datos cableados (Fase D los
@@ -32,7 +33,9 @@ class PlaceholderBody extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: c.soft,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(
+                  context.estilo.radioTarjeta,
+                ),
               ),
               child: Icon(icon, size: 30, color: c.accent),
             ),

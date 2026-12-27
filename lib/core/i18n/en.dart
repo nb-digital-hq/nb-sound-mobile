@@ -3,6 +3,8 @@
 // aquí, ninguna sobra y los marcadores {nombre} coinciden.
 
 const Map<String, String> en = <String, String>{
+  'NB Sound en el PC': 'NB Sound on the PC',
+  'Conectando con el PC…': 'Connecting to the PC…',
   'Pulsa atrás de nuevo para salir': 'Press back again to exit',
   'Buscando…': 'Checking…',
   'NB Sound está al día.': 'NB Sound is up to date.',
@@ -46,6 +48,7 @@ const Map<String, String> en = <String, String>{
   'Agudos': 'Treble',
   'Voz': 'Vocal',
   'Rock': 'Rock',
+  'Radio': 'Radio',
   'Pop': 'Pop',
   'Electrónica': 'Electronic',
   'Personalizado': 'Custom',
@@ -272,6 +275,8 @@ const Map<String, String> en = <String, String>{
   'No se pudo cargar la letra.': 'Could not load the lyrics.',
   'Conéctate a tu PC para ver la letra de esta pista.':
       'Connect to your PC to see the lyrics of this track.',
+  'Sincroniza con tu PC para seguir la letra en esta sesión.':
+      'Sync with your computer to follow the lyrics in this session.',
   '¡Lo sentimos! No encontramos la letra de esta canción.':
       'Sorry, there are no lyrics for this song.',
   'Descargas': 'Downloads',
@@ -318,8 +323,6 @@ const Map<String, String> en = <String, String>{
   'Portada': 'Cover',
   'Letra': 'Lyrics',
   'Cola': 'Queue',
-  'REPRODUCIENDO DESDE': 'PLAYING FROM',
-  'Pausar': 'Pause',
   'Esta pista no tiene karaoke.': 'This track has no karaoke.',
   'EN COLA': 'IN QUEUE',
   'Borrar cola': 'Clear queue',
@@ -446,8 +449,6 @@ const Map<String, String> en = <String, String>{
   'pistas': 'tracks',
   'Inicio': 'Home',
   'Biblioteca': 'Library',
-  '{artist} · en tu PC': '{artist} · on your PC',
-  'A la cola': 'To queue',
   'Negro Puro (OLED)': 'Pure Black (OLED)',
   'Arcilla Nocturna': 'Night Clay',
   'Arcilla Cálida': 'Warm Clay',
@@ -612,4 +613,286 @@ const Map<String, String> en = <String, String>{
   'karaoke {p0}': 'karaoke {p0}',
   'letras {p0}': 'lyrics {p0}',
   '{m} min': '{m} min',
+  'A continuación': 'Up next',
+  'Abrir NB Hub': 'Open NB Hub',
+  'Activa «Radio en vivo» para escucharla.':
+      'Turn on “Live radio” to listen to it.',
+  'Ahora la notificación de NB Sound es el mando de tu PC. NB Hub lo sabe y no la trata como música de este teléfono, así no hay dos mandos para lo mismo.':
+      'The NB Sound notification is now the remote for your PC. NB Hub knows it and does not treat it as music on this phone, so there are never two remotes for the same thing.',
+  'Al aire': 'On air',
+  'Años {decada}': 'The {decada}s',
+  'Aún no hay emisoras. Con 20 canciones de un mismo género, de una misma década o entre tus favoritas aparece una sola. También puedes convertir una playlist o un artista con 20 canciones o más.':
+      'No stations yet. With 20 songs of one genre, one decade or among your favourites, one appears on its own. You can also turn a playlist or an artist with 20 songs or more into a station.',
+  'Busca una emisora por nombre': 'Search a station by name',
+  'Buscar emisoras en Radio Browser': 'Search stations in Radio Browser',
+  'Buscar emisoras usa el directorio abierto Radio Browser y escuchar una emisora conecta con su servidor. Los dos están apagados de fábrica.':
+      'Searching stations uses the open Radio Browser directory, and listening to a station connects to its server. Both are off by default.',
+  'Clásico': 'Classic',
+  'Código QR': 'QR code',
+  'Conservar {n}': 'Keep {n}',
+  'Continuidad': 'Continuity',
+  'Convertir en emisora': 'Turn into a station',
+  'Convertir en emisora: necesita {n} canciones':
+      'Turn into a station: needs {n} songs',
+  'Copia guardada': 'Backup saved',
+  'Copia restaurada: {n} playlists nuevas':
+      'Backup restored: {n} new playlists',
+  'Copias automáticas': 'Automatic backups',
+  'Dejar la radio': 'Leave the radio',
+  'Desplazamiento continuo y suave.': 'Smooth, continuous scrolling.',
+  'Diaria': 'Daily',
+  'Directorio de radio': 'Radio directory',
+  'Doble línea': 'Two lines',
+  'El tablero y la continuidad se comparten solo con NB Hub instalado aquí y firmado igual que NB Sound. NB Hub los lleva a tu PC cifrados por tu red local.':
+      'The dashboard and continuity are shared only with NB Hub installed here and signed like NB Sound. NB Hub carries them to your PC encrypted over your local network.',
+  'El verso se oculta hasta que lo terminas de cantar.':
+      'The line stays hidden until you finish singing it.',
+  'Emisora creada en la radio': 'Station added to the radio',
+  'En vivo · AM/FM': 'Live · AM/FM',
+  'Énfasis': 'Emphasis',
+  'Escuchar las emisoras que eliges': 'Listen to the stations you choose',
+  'Ese código vincula el teléfono con toda la suite y lo gestiona NB Hub. Instala NB Hub en este teléfono para usarlo.':
+      'That code links the phone with the whole suite and is handled by NB Hub. Install NB Hub on this phone to use it.',
+  'Ese no es un enlace del Modo fiesta de tu red local.':
+      'That is not a Party mode link from your local network.',
+  'Esta emisora se quedó sin canciones.': 'This station has run out of songs.',
+  'Están apagados de fábrica. Al buscar, el directorio recibe lo que escribes; al escuchar, la emisora ve la dirección IP de tu conexión. Nada más sale del teléfono.':
+      'They are off by default. When you search, the directory receives what you type; when you listen, the station sees your connection\'s IP address. Nothing else leaves the phone.',
+  'Guardado': 'Saved',
+  'Guardan lo que solo existe en este teléfono: tus playlists, la radio y tus preferencias. Tu biblioteca vuelve sola al sincronizar con el PC. NB Hub las cifra con tu Llave Soberana al llevarlas al PC.':
+      'They keep what only exists on this phone: your playlists, the radio and your preferences. Your library comes back on its own when you sync with the PC. NB Hub encrypts them with your Sovereign Key when it carries them to the PC.',
+  'Guardar emisora': 'Save station',
+  'Guardar en favoritas': 'Add to favourites',
+  'Guardar lo que suena': 'Save what is playing',
+  'Hacer una copia ahora': 'Back up now',
+  'Instala NB Hub en este teléfono para vincularlo con toda la suite con un único código QR, ver el tablero y usar la continuidad con tu PC.':
+      'Install NB Hub on this phone to link it with the whole suite with a single QR code, see the dashboard and use continuity with your PC.',
+  'Karaoke progresivo': 'Progressive karaoke',
+  'La emisora no anuncia qué suena.':
+      'The station does not say what is playing.',
+  'La letra por palabra, el análisis musical y el locutor usan los modelos de la carpeta única de la suite en tu PC. El teléfono no descarga modelos: recibe el resultado al sincronizar.':
+      'Word-by-word lyrics, music analysis and the host use the models in the suite\'s single folder on your PC. The phone downloads no models: it receives the result when it syncs.',
+  'La línea late con el ritmo de la canción.':
+      'The line pulses with the beat of the song.',
+  'La línea que suena y la siguiente, para anticiparte.':
+      'The line that is playing and the next one, so you can get ready.',
+  'La línea se pinta palabra por palabra.': 'The line fills in word by word.',
+  'La música suena en este teléfono. NB Hub puede mostrarla y controlarla desde tu PC.':
+      'Music is playing on this phone. NB Hub can show it and control it from your PC.',
+  'La radio AM y FM llega por internet desde el directorio abierto Radio Browser, no por antena. Solo se muestran emisoras con conexión cifrada.':
+      'AM and FM radio arrives over the internet from the open Radio Browser directory, not through an antenna. Only stations with an encrypted connection are shown.',
+  'La radio en vivo suena en este teléfono: elige «Este teléfono» como destino para escucharla.':
+      'Live radio plays on this phone: choose “This phone” as the destination to listen to it.',
+  'La radio en vivo usa internet': 'Live radio uses the internet',
+  'Lo que guardaste de la radio': 'What you saved from the radio',
+  'Mensual': 'Monthly',
+  'Modelos de IA': 'AI models',
+  'Modo de letra': 'Lyrics mode',
+  'Modo fiesta': 'Party mode',
+  'Módulos de esta versión': 'Modules in this version',
+  '{n} canciones': '{n} songs',
+  'NB Hub, en este mismo teléfono': 'NB Hub, on this same phone',
+  'NB Hub está instalado. Un único código QR vincula este teléfono con toda la suite: escanéalo con NB Hub o con el lector de NB Sound, que te lleva a NB Hub.':
+      'NB Hub is installed. A single QR code links this phone with the whole suite: scan it with NB Hub or with the NB Sound reader, which takes you to NB Hub.',
+  'NB Hub muestra lo que suena, la última copia y la radio en su tablero, y puede pausar, saltar o buscar. Solo NB Hub, firmado como NB Sound, puede leerlo.':
+      'NB Hub shows what is playing, the latest backup and the radio on its dashboard, and can pause, skip or seek. Only NB Hub, signed like NB Sound, can read it.',
+  'Ninguno: NB Sound funciona por su cuenta.':
+      'None: NB Sound works on its own.',
+  'No hay emisoras con ese nombre que se puedan escuchar aquí.':
+      'There are no stations with that name that can be played here.',
+  'No se pudieron calcular las emisoras.':
+      'The stations could not be worked out.',
+  'No se pudo consultar el directorio de radio. Revisa tu conexión a internet.':
+      'Could not reach the radio directory. Check your internet connection.',
+  'No se pudo leer esa copia.': 'Could not read that backup.',
+  'Nunca': 'Never',
+  'Pulso': 'Pulse',
+  '¿Qué acaba de sonar?': 'What just played?',
+  'Quitar de favoritas': 'Remove from favourites',
+  'Quitar de tus emisoras': 'Remove from your stations',
+  'Quitar esta emisora': 'Remove this station',
+  'Radio en vivo': 'Live radio',
+  'Radio en vivo, solo si la activas': 'Live radio, only if you turn it on',
+  'Restaurar': 'Restore',
+  'Resultados': 'Results',
+  'Semanal': 'Weekly',
+  'Sin letra (reto)': 'No lyrics (challenge)',
+  'Sintonizar': 'Tune in',
+  'Solo el verso que está sonando.': 'Only the line that is playing.',
+  'Solo la línea actual': 'Current line only',
+  'Suena en este teléfono. Con la misma biblioteca, tu PC oye lo mismo a la misma hora.':
+      'Playing on this phone. With the same library, your PC hears the same thing at the same time.',
+  'Suena en tu PC, en el mismo segundo que calcula NB Sound allí.':
+      'Playing on your PC, at the same second NB Sound works out there.',
+  'Suite NB Digital': 'NB Digital suite',
+  'Tablero': 'Dashboard',
+  'Teleprompter': 'Teleprompter',
+  'Toda la letra, con la línea que suena resaltada.':
+      'All the lyrics, with the playing line highlighted.',
+  'Todavía no hay ninguna copia.': 'There are no backups yet.',
+  'Tus emisoras': 'Your stations',
+  'Tus emisoras en vivo': 'Your live stations',
+  'Última copia: {fecha}': 'Last backup: {fecha}',
+  'Volver al aire': 'Back on air',
+  'Compartir playlists con apps de la suite': 'Share playlists with suite apps',
+  'Con otras apps de la suite': 'With other suite apps',
+  'NB Books: instalada': 'NB Books: installed',
+  'NB Books: no instalada': 'NB Books: not installed',
+  'NB SelfCare: instalada': 'NB SelfCare: installed',
+  'NB SelfCare: no instalada': 'NB SelfCare: not installed',
+  'NB SelfCare puede poner una de tus playlists en una rutina o una pausa activa, y NB Books, música para leer. Solo ven el nombre de tus playlists y piden reproducirlas aquí.':
+      'NB SelfCare can put one of your playlists in a routine or an active break, and NB Books, music for reading. They only see the names of your playlists and ask for them to play here.',
+  'Bilingüe': 'Bilingual',
+  'Calma': 'Calm',
+  'Debajo de cada línea, la traducción que pegaste en el PC o su romanización.':
+      'Under each line, the translation you pasted on the PC or its romanization.',
+  'Emisora de tu PC con programación por horario: cambia según la hora del día y suena idéntica en los dos.':
+      'A station from your PC with time-of-day programming: it changes with the time of day and sounds identical on both.',
+  'Emisora de tu PC: suena idéntica en los dos, a la misma hora.':
+      'A station from your PC: it sounds identical on both, at the same time.',
+  'Energía': 'Energy',
+  'Redescubrimiento': 'Rediscovery',
+  'Sincroniza con NB Sound 1.1 o posterior en tu PC para recibir también las emisoras por energía, calma, redescubrimiento y por horario.':
+      'Sync with NB Sound 1.1 or later on your PC to also get the energy, calm, rediscovery and time-of-day stations.',
+  // Ronda de interfaz 1.1.0: Radio y Fiesta en la barra, lenguajes de diseño.
+  'A ciegas': 'Blind Test',
+  '¡Acertaste!': 'You got it!',
+  'Adivina la canción antes que nadie y suma puntos.':
+      'Guess the song before anyone else and score points.',
+  'Aplausos': 'Applause',
+  'Apunta al código QR de la fiesta en tu PC':
+      'Point at the party QR code on your PC',
+  '¡Apuntado! Mira la letra cuando te toque.':
+      'Signed up! Check the lyrics when it is your turn.',
+  'Apúntate a cantar: elige una canción.': 'Sign up to sing: pick a song.',
+  'Apúntate a cantar, solo o en dúo, con tu color.':
+      'Sign up to sing, solo or as a duet, in your colour.',
+  'Aún nadie ha puntuado.': 'Nobody has scored yet.',
+  'Automática': 'Automatic',
+  'Batalla de coros': 'Chorus battle',
+  'Busca en la música del PC y pídela, con dedicatoria si quieres.':
+      'Search the PC\'s music and request it, with a dedication if you like.',
+  'Busca la canción que quieres cantar…':
+      'Search for the song you want to sing…',
+  'Busca una canción y pídela. Si quieres, añade una dedicatoria: el locutor la leerá cuando suene.':
+      'Search for a song and request it. If you like, add a dedication: the host voice will read it when it plays.',
+  'Buscar canción o artista…': 'Search for a song or artist…',
+  'Canción {n} de {t}': 'Song {n} of {t}',
+  'Cantando': 'Singing',
+  'Cantar': 'Sing',
+  'Cápsulas suaves y tarjetas agrupadas.': 'Soft capsules and grouped cards.',
+  'Casi…': 'Close…',
+  'Cómo funciona': 'How it works',
+  'Con quién cantas (opcional, para un dúo)':
+      'Who you sing with (optional, for a duet)',
+  'Corazones': 'Hearts',
+  'Cuadrícula grande': 'Large grid',
+  'Cuando la fiesta se apaga, esta vista se cierra sola. No se guarda nada en el teléfono.':
+      'When the party ends, this view closes by itself. Nothing is saved on the phone.',
+  'Dedicatoria (opcional): la leerá el locutor':
+      'Dedication (optional): the host voice will read it',
+  'Dejar mi turno': 'Leave my turn',
+  'El anfitrión no ha empezado una partida.':
+      'The host has not started a game.',
+  'El ruido de una radio de verdad al girar el dial':
+      'The noise of a real radio as you turn the dial',
+  'Elige la canción que quieres cantar. Cuando te toque, la letra se abre sola con tu color.':
+      'Pick the song you want to sing. When it is your turn, the lyrics open by themselves in your colour.',
+  'Emisora anterior': 'Previous station',
+  'Emisora siguiente': 'Next station',
+  'En la radio': 'On the radio',
+  'En NB Sound de tu PC, enciende el Modo fiesta.':
+      'In NB Sound on your PC, turn on Party Mode.',
+  'En pausa': 'Paused',
+  'Esa fiesta ya terminó o el enlace caducó.':
+      'That party has ended or the link has expired.',
+  'Escanea su código QR o pega su enlace. El teléfono tiene que estar en la misma red Wi-Fi.':
+      'Scan its QR code or paste its link. The phone must be on the same Wi-Fi network.',
+  'Escanear QR': 'Scan QR',
+  'Escribe tu nombre para apuntarte.': 'Write your name to sign up.',
+  'Espera unos segundos o a que se acepten tus peticiones.':
+      'Wait a few seconds or until your requests are accepted.',
+  'Esta canción no tiene letra sincronizada.':
+      'This song has no synced lyrics.',
+  'Esta letra aún no tiene traducción. Tradúcela en NB Sound de tu PC y sincroniza.':
+      'These lyrics have no translation yet. Translate them in NB Sound on your PC and sync.',
+  'Estática entre emisoras': 'Static between stations',
+  'Fiesta': 'Party',
+  'Fondo continuo, trazos rectos y barra de acento.':
+      'Continuous background, straight lines and an accent bar.',
+  'Fuego': 'Fire',
+  'Gira la perilla o desliza la escala': 'Turn the knob or slide the scale',
+  'Invita a la fiesta': 'Invite to the party',
+  'Invitar': 'Invite',
+  'La fiesta terminó.': 'The party is over.',
+  'La letra sincronizada, pintada según quién canta.':
+      'The synced lyrics, coloured by who is singing.',
+  'La línea que suena, enorme; el resto casi desaparece.':
+      'The line playing, huge; the rest almost disappears.',
+  'Lenguaje de diseño': 'Design language',
+  'Marcador': 'Scoreboard',
+  'Mosaico de portadas': 'Cover mosaic',
+  'Nadie se ha apuntado todavía.': 'Nobody has signed up yet.',
+  'Ninguna canción con karaoke preparado coincide. Pide al anfitrión que la prepare.':
+      'No song with karaoke ready matches. Ask the host to prepare it.',
+  'Nítido': 'Crisp',
+  'No es esa.': 'Not that one.',
+  'No se pudo conectar con la fiesta. Comprueba que estás en la misma red Wi-Fi que el PC.':
+      'Could not connect to the party. Check that you are on the same Wi-Fi network as the PC.',
+  'No se pudo enviar. Inténtalo de nuevo.': 'Could not send. Try again.',
+  'Pedir': 'Request',
+  'Pega aquí el enlace de la fiesta': 'Paste the party link here',
+  'Pegar': 'Paste',
+  'Pendiente': 'Pending',
+  'Petición enviada.': 'Request sent.',
+  'Peticiones de la fiesta': 'Party requests',
+  'Pide canciones, canta en el karaoke con tu color, sigue la letra, juega A ciegas y reacciona a lo que suena.':
+      'Request songs, sing karaoke in your colour, follow the lyrics, play Blind Test and react to what is playing.',
+  'Píldoras, lienzo flotante y superficies tonales.':
+      'Pills, a floating canvas and tonal surfaces.',
+  'Pon tu nombre': 'Enter your name',
+  'por': 'by',
+  'Probar': 'Guess',
+  '¿Qué canción es?': 'Which song is it?',
+  'Que lo escaneen con la cámara: entran desde el navegador o desde NB Sound, sin instalar nada más.':
+      'Let them scan it with the camera: they join from the browser or from NB Sound, with nothing else to install.',
+  'Qué puedes hacer': 'What you can do',
+  'Quitar la traducción': 'Hide translation',
+  'Risas': 'Laughs',
+  'Salir de la fiesta': 'Leave the party',
+  'Señal': 'Signal',
+  'Sigue escuchando': 'Keep listening',
+  'Sin señal': 'No signal',
+  'Sintonizador': 'Tuner',
+  'Sonando ahora': 'Now playing',
+  'Suave': 'Soft',
+  'Suena: {t}': 'Playing: {t}',
+  'Tablero, continuidad y copias automáticas':
+      'Dashboard, continuity and automatic backups',
+  '¡Te toca cantar!': 'Your turn to sing!',
+  'Te toca en el puesto {n}.': 'You are number {n} in line.',
+  'Tonal': 'Tonal',
+  'Traducir': 'Translate',
+  'Tu nombre en la fiesta': 'Your name at the party',
+  'Tu nombre (para pedir, cantar y jugar)':
+      'Your name (to request, sing and play)',
+  'Tu PC tiene una fiesta en marcha': 'Your PC has a party going on',
+  'Turnos': 'Turns',
+  'Tuya': 'Yours',
+  'Únete a una fiesta': 'Join a party',
+  'Unirme': 'Join',
+  'Ya tienes un turno en espera.': 'You already have a turn waiting.',
+  'Al terminar la sesión': 'When the session ends',
+  'Se pausará al terminar la sesión': 'It will pause when the session ends',
+  'Mezcla continua': 'Continuous mix',
+  'En directo': 'Live',
+  'DJ Privado': 'Private DJ',
+  'DJ MashUps': 'DJ MashUps',
+  'En este teléfono': 'On this phone',
+  'DESCONECTADO': 'DISCONNECTED',
+  'En tu PC': 'On your PC',
+  'Pausar': 'Pause',
+  'A la cola': 'To queue',
+  'Tu PC no está disponible. La música vuelve a este teléfono.':
+      'Your PC is not available. The music is back on this phone.',
 };

@@ -11,5 +11,5 @@
 | "El PC revocó este dispositivo" | Vuelve a emparejar |
 | Descargas en cola que no avanzan | El PC no está disponible; se completan al reconectar. Reintenta las fallidas en Descargas |
 | La cámara no abre el escáner | Concede el permiso de cámara o usa "Sin cámara: conectar por IP" |
-| No aparece la música del teléfono | General → Música local: concede el permiso y revisa que no esté oculta |
+| No aparece la música del teléfono | General → Música local: concede el permiso ("Música y audio" en Android 13 o posterior, "Archivos y contenido multimedia" en Android 12 o anterior) y revisa que no esté oculta |
 | El ícono nuevo no aparece | Se aplica al cerrar la app desde recientes y volver a abrirla |

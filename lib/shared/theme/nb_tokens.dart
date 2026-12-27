@@ -47,3 +47,25 @@ abstract final class NbMotion {
   static Duration of(BuildContext context, Duration base) =>
       enabled(context) ? base : Duration.zero;
 }
+
+/// Los 12 colores de participante del Modo fiesta. Son los mismos índices que
+/// pinta el PC y la página de invitados, para que cada persona vea su color
+/// igual en todas partes; por eso no dependen del tema.
+abstract final class NbPaletaFiesta {
+  static const List<Color> colores = <Color>[
+    Color(0xFFFF6B6B),
+    Color(0xFFFF922B),
+    Color(0xFFFFD43B),
+    Color(0xFFA9E34B),
+    Color(0xFF69DB7C),
+    Color(0xFF38D9A9),
+    Color(0xFF3BC9DB),
+    Color(0xFF4DABF7),
+    Color(0xFF748FFC),
+    Color(0xFF9775FA),
+    Color(0xFFDA77F2),
+    Color(0xFFF783AC),
+  ];
+
+  static Color de(int i) => colores[i % colores.length];
+}

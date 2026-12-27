@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../shared/theme/nb_estilo.dart';
 
 import '../../../../core/utils/duration_format.dart';
 import '../../../../data/db/database.dart';
@@ -45,7 +46,9 @@ class FavoritasScreen extends ConsumerWidget {
                         width: 200,
                         height: 200,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(
+                            context.estilo.radioTarjeta,
+                          ),
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,

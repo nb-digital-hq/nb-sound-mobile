@@ -1,5 +1,6 @@
 import '../../../local_media/application/local_media_mapper.dart';
 import 'dart:async';
+import '../../../../shared/theme/nb_estilo.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -329,7 +330,9 @@ class _AgregarPistasSheetState extends ConsumerState<_AgregarPistasSheet> {
                   filled: true,
                   fillColor: c.bg3,
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(
+                      context.estilo.radioFila,
+                    ),
                     borderSide: BorderSide.none,
                   ),
                   contentPadding: const EdgeInsets.symmetric(vertical: 4),

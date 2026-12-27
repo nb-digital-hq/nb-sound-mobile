@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NB Sound · portada grande (3x3 a 5x5): la carátula manda. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <!-- Fondo con el tema activo (tinte en ejecución). -->
+    <ImageView
+        android:id="@+id/widget_fondo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_forma_tarjeta"
+        android:importantForAccessibility="no" />
+    <!-- Portada difuminada como ambiente (solo con carátula). -->
+    <ImageView
+        android:id="@+id/widget_ambiente"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <ImageView
+                android:id="@+id/grande_portada"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/widget_cover_empty"
+                android:importantForAccessibility="no" />
+    <FrameLayout
+        android:id="@+id/grande_chip"
+        android:layout_width="wrap_content"
+        android:layout_height="24dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="6dp">
+        <ImageView
+            android:id="@+id/grande_chip_fondo"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY"
+            android:src="@drawable/widget_forma_pastilla"
+            android:importantForAccessibility="no" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="10dp">
+            <ImageView
+                android:id="@+id/grande_chip_icono"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:src="@drawable/ic_widget_phone"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/grande_chip_texto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:text="@string/widget_en_telefono"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/widget_text_primary"
+                android:maxLines="1" />
+        </LinearLayout>
+    </FrameLayout>
+        </FrameLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/grande_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:textColor="@color/widget_text_primary"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/grande_artista"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/widget_nada"
+                android:textSize="13sp"
+                android:textColor="@color/widget_text_secondary"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/grande_album"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:textSize="11sp"
+                android:textColor="@color/widget_accent"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:visibility="gone" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal"
+            android:gravity="center">
+        <ImageView
+            android:id="@+id/grande_anterior"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="11dp"
+            android:src="@drawable/ic_widget_prev"
+            android:contentDescription="@string/accion_anterior" />
+        <FrameLayout
+            android:layout_marginStart="22dp"
+            android:layout_marginEnd="22dp"
+            android:id="@+id/grande_play"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="@string/accion_play_pausa">
+            <ImageView
+                android:id="@+id/grande_play_disco"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:src="@drawable/widget_forma_circulo"
+                android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/grande_play_icono"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_play"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+        <ImageView
+            android:id="@+id/grande_siguiente"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="11dp"
+            android:src="@drawable/ic_widget_next"
+            android:contentDescription="@string/accion_siguiente" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

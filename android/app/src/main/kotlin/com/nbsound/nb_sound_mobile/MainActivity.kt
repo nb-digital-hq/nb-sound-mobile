@@ -56,6 +56,33 @@ class MainActivity : AudioServiceActivity() {
         updater = u
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.nbsound/updater")
             .setMethodCallHandler(u)
+        val suite = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.nbsound/suite")
+        SuitePuente.canal = suite
+        suite.setMethodCallHandler { call, result ->
+            val prefs = SuitePuente.prefs(applicationContext)
+            when (call.method) {
+                "publicar" -> {
+                    prefs.edit().putString(SuitePuente.CLAVE_TABLERO, call.argument<String>("json")).apply()
+                    result.success(true)
+                }
+                "contrato" -> {
+                    prefs.edit().putString(SuitePuente.CLAVE_CONTRATO, call.argument<String>("json")).apply()
+                    result.success(true)
+                }
+                "destino" -> {
+                    prefs.edit().putBoolean(SuitePuente.CLAVE_DESTINO, call.argument<Boolean>("pc") == true).apply()
+                    result.success(true)
+                }
+                "apps" -> {
+                    prefs.edit().putBoolean(SuitePuente.CLAVE_APPS, call.argument<Boolean>("activo") == true).apply()
+                    result.success(true)
+                }
+                "instalada" -> result.success(instalada(call.argument<String>("paquete") ?: ""))
+                "hubInstalado" -> result.success(hubInstalado())
+                "abrirHub" -> result.success(abrirHub(call.argument<String>("mesh")))
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -105,6 +132,7 @@ class MainActivity : AudioServiceActivity() {
                         val album = call.argument<String>("album") ?: ""
                         val isPlaying = call.argument<Boolean>("isPlaying") ?: false
                         val artUri = call.argument<String>("artUri")
+                        val enPc = call.argument<Boolean>("enPc") ?: false
                         ioExecutor.execute {
                             WidgetHelper.saveTrackState(
                                 applicationContext,
@@ -112,8 +140,27 @@ class MainActivity : AudioServiceActivity() {
                                 artist,
                                 album,
                                 isPlaying,
-                                artUri
+                                artUri,
+                                enPc
                             )
+                            mainHandler.post { result.success(true) }
+                        }
+                    }
+                    "updateWidgetTheme" -> {
+                        val d = WidgetHelper.Tema.PREDETERMINADO
+                        fun color(clave: String, defecto: Int): Int =
+                            (call.argument<Number>(clave))?.toInt() ?: defecto
+                        val tema = WidgetHelper.Tema(
+                            fondo = color("bg", d.fondo),
+                            superficie = color("surface", d.superficie),
+                            superficieAlta = color("surfaceHigh", d.superficieAlta),
+                            texto = color("text", d.texto),
+                            textoSec = color("textSec", d.textoSec),
+                            acento = color("accent", d.acento),
+                            tinta = color("ink", d.tinta)
+                        )
+                        ioExecutor.execute {
+                            WidgetHelper.saveTheme(applicationContext, tema)
                             mainHandler.post { result.success(true) }
                         }
                     }
@@ -127,15 +174,77 @@ class MainActivity : AudioServiceActivity() {
             }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        SuitePuente.canal = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    private val paqueteHub = "com.nbhub.nb_hub_mobile"
+
+    private fun instalada(paquete: String): Boolean =
+        paquete in setOf("com.nbbooks.nb_books_mobile", "com.nb.selfcare") && runCatching {
+            packageManager.getPackageInfo(paquete, 0)
+            true
+        }.getOrDefault(false)
+
+    /** Enlace del Modo fiesta (`http://<pc>/f/<token>` o `nbsound://fiesta?url=…`) → ruta interna. */
+    private fun rutaDeEnlace(i: Intent?): String? {
+        val d = i?.data ?: return null
+        if (i.action != Intent.ACTION_VIEW) return null
+        val url = when (d.scheme) {
+            "nbsound" -> d.getQueryParameter("url") ?: d.getQueryParameter("u")
+            "http", "https" -> d.toString()
+            else -> null
+        } ?: return null
+        if (url.length > 2048) return null
+        // La página del PC manda la pestaña que estaba abierta (`vista`, o el
+        // fragmento `#letra` de su propio enlace) para abrir la app en el mismo sitio.
+        val vista = (d.getQueryParameter("vista") ?: Uri.parse(url).fragment)
+            ?.takeIf { it in setOf("pedir", "karaoke", "letra", "juego") }
+        return "/fiesta?u=" + Uri.encode(url) + (vista?.let { "&v=$it" } ?: "")
+    }
+
+    private fun hubInstalado(): Boolean = runCatching {
+        packageManager.getPackageInfo(paqueteHub, 0)
+        true
+    }.getOrDefault(false)
+
+    /**
+     * Abre NB Hub Mobile. Con [mesh] (un código `nbmesh:v1:` leído en el lector de
+     * NB Sound) se lo pasa como extra `nb.mesh.uri`: un único QR vincula el
+     * teléfono con toda la suite y quien lo gestiona es NB Hub.
+     */
+    private fun abrirHub(mesh: String?): Boolean {
+        val i = packageManager.getLaunchIntentForPackage(paqueteHub) ?: return false
+        if (mesh != null && mesh.startsWith("nbmesh:v1:") && mesh.length <= 4096) {
+            i.putExtra("nb.mesh.uri", mesh)
+        }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { startActivity(i); true }.getOrDefault(false)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         intent?.getStringExtra("route")?.let {
             initialRoute = it
         }
+        rutaDeEnlace(intent)?.let { initialRoute = it }
     }
+
+    /**
+     * Los enlaces los traduce [rutaDeEnlace]; si Flutter también los recibe, busca la
+     * dirección entera como ruta y no la encuentra. Se dice aquí y no en el manifiesto
+     * porque la app se abre por el alias de su icono, que no hereda los `meta-data`.
+     */
+    override fun shouldHandleDeeplinking(): Boolean = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        rutaDeEnlace(intent)?.let { route ->
+            flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
+                MethodChannel(messenger, widgetChannel).invokeMethod("onNavigateToRoute", route)
+            }
+        }
         intent.getStringExtra("route")?.let { route ->
             initialRoute = route
             flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
@@ -172,10 +281,17 @@ class MainActivity : AudioServiceActivity() {
             MediaStore.Audio.Media.MIME_TYPE,
             MediaStore.Audio.Media.DATE_ADDED,
         )
+        // En Android 12 y anteriores el índice deja DURATION vacío (NULL o 0) en
+        // algunos formatos y fabricantes: filtrar solo por duración escondía
+        // toda esa música. Sin duración conocida se exige un tamaño propio de
+        // una canción (≥ 1 MB), que sigue dejando fuera las notas de voz.
         val selection =
-            "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND " +
-                "${MediaStore.Audio.Media.DURATION} >= ?"
-        val args = arrayOf(minDurationMs.toString())
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND (" +
+                "${MediaStore.Audio.Media.DURATION} >= ? OR (" +
+                "(${MediaStore.Audio.Media.DURATION} IS NULL OR " +
+                "${MediaStore.Audio.Media.DURATION} = 0) AND " +
+                "${MediaStore.Audio.Media.SIZE} >= ?))"
+        val args = arrayOf(minDurationMs.toString(), "1000000")
         contentResolver.query(
             collection,
             projection,

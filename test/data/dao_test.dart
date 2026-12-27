@@ -31,6 +31,29 @@ void main() {
     expect(artistas.single.nombre, 'Los Satelites (PC)');
   });
 
+  test(
+    'una playlist abierta se entera de que su actuación está lista',
+    () async {
+      PlaylistsCompanion fila({String? audio}) => PlaylistsCompanion.insert(
+        id: const Value(5),
+        nombre: 'Sesión',
+        djSesionId: const Value(1),
+        djRevision: const Value(4),
+        djAudioUrl: Value(audio),
+      );
+      await db.catalogDao.upsertPlaylists(<PlaylistsCompanion>[fila()]);
+      final Future<void> visto = expectLater(
+        db.catalogDao.watchPlaylist(5).map((Playlist? p) => p?.djAudioUrl),
+        emitsInOrder(<Object?>[null, '/api/v1/dj/5/audio']),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await db.catalogDao.upsertPlaylists(<PlaylistsCompanion>[
+        fila(audio: '/api/v1/dj/5/audio'),
+      ]);
+      await visto;
+    },
+  );
+
   test('HistoryDao: append + recientes distintos por orden temporal', () async {
     await db.catalogDao.upsertPistas(<PistasCompanion>[
       PistasCompanion.insert(

@@ -27,9 +27,12 @@ import '../../remote_control/presentation/destination_sheet.dart';
 import '../../remote_control/presentation/remote_player_view.dart';
 import '../../sync/application/conexion_provider.dart';
 import '../../sync/application/remote_media_provider.dart';
+import '../application/actuacion.dart';
 import '../application/cover_prefetch.dart';
 import '../application/playback.dart';
 import '../application/player_controller.dart';
+import '../domain/modo_reproduccion.dart';
+import '../../../shared/theme/nb_tokens.dart';
 import '../../../core/i18n/i18n.dart';
 
 enum _View { portada, letra, cola }
@@ -152,7 +155,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (v.abs() < 200) {
       return;
     }
-    const List<_View> orden = _View.values;
+    final List<_View> orden = _vistas(_controles);
     final int i = orden.indexOf(_view);
     final int next = (v < 0 ? i + 1 : i - 1).clamp(0, orden.length - 1);
     if (next != i) {
@@ -162,6 +165,18 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       });
     }
   }
+
+  /// Lo que admite el modo que suena (lo fija cada `build`).
+  ControlesModo _controles = controlesDe(ModoReproduccion.normal);
+  ModoReproduccion _modo = ModoReproduccion.normal;
+
+  /// Las vistas que tienen sentido en el modo: sin letra en un flujo en vivo,
+  /// sin cola en la radio ni en una actuación.
+  static List<_View> _vistas(ControlesModo ctl) => <_View>[
+    _View.portada,
+    if (ctl.letras) _View.letra,
+    if (ctl.cola) _View.cola,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +206,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
     final PlayerState player = ref.read(playerControllerProvider);
     final Pista? pista = player.current;
+    // Solo lo que cambia el modo o su nombre, no la posición.
+    final ({ModoReproduccion modo, String? nombre, String title, String artist})
+    np = ref.watch(
+      nowPlayingProvider.select(
+        (NowPlaying n) => (
+          modo: n.modo,
+          nombre: n.modoTitulo,
+          title: n.title,
+          artist: n.artist,
+        ),
+      ),
+    );
+    _modo = np.modo;
+    _controles = ref.read(nowPlayingProvider).controles;
+    // Si el modo ya no admite la vista abierta, se vuelve a la portada.
+    if (!_vistas(_controles).contains(_view)) {
+      _view = _View.portada;
+      _immersive = false;
+    }
 
     if (pista == null) {
       return Scaffold(
@@ -204,10 +238,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       );
     }
 
+    // En la actuación del DJ, la portada de la canción que manda ahora.
+    final Pista? capitulo = _modo == ModoReproduccion.dj
+        ? ref.watch(capituloDjProvider).value
+        : null;
     final ImageProvider? cover = ref
         .watch(coverResolverProvider)
         .imageFor(
-          pista.coverPath,
+          capitulo?.coverPath ?? pista.coverPath,
           cacheWidth: coverCachePx(context, MediaQuery.sizeOf(context).width),
         );
     final Set<int> favoritas =
@@ -230,7 +268,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 child: Column(
                   children: <Widget>[
                     if (!immersive) ...<Widget>[
-                      _header(c, pista),
+                      _header(c, pista, np.nombre),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Row(
@@ -239,8 +277,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                             for (final (_View v, String l) tab
                                 in <(_View, String)>[
                                   (_View.portada, tr('Portada')),
-                                  (_View.letra, tr('Letra')),
-                                  (_View.cola, tr('Cola')),
+                                  if (_controles.letras)
+                                    (_View.letra, tr('Letra')),
+                                  if (_controles.cola) (_View.cola, tr('Cola')),
                                 ]) ...<Widget>[
                               ChipPill(
                                 label: tab.$2,
@@ -266,8 +305,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                       ),
                     ),
                     if (!immersive) ...<Widget>[
-                      _meta(c, pista, esFav),
-                      _scrubber(c, player),
+                      _meta(c, pista, esFav, np.title, np.artist),
+                      if (_controles.progreso)
+                        _scrubber(c, player)
+                      else
+                        _enDirecto(c),
                       const SizedBox(height: 8),
                       _controls(c, player),
                       const SizedBox(height: 12),
@@ -290,22 +332,57 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     router.push(ruta);
   }
 
-  Widget _header(NbColors c, Pista pista) {
+  Widget _header(NbColors c, Pista pista, String? nombreModo) {
+    // Arriba, dónde (el icono del teléfono) y qué suena: «EN ESTE TELÉFONO» o
+    // el modo, «DJ PRIVADO». Juntos no caben al lado de los botones. Debajo,
+    // de dónde sale: el álbum, la emisora o la sesión.
+    final String? etiqueta = _modo.etiqueta;
+    final String origen = switch (_modo) {
+      ModoReproduccion.normal => pista.albumTitulo ?? tr('Tu biblioteca'),
+      // El álbum de un mashup suele llamarse como él: no se repite.
+      ModoReproduccion.mashup
+          when pista.albumTitulo == null || pista.albumTitulo == pista.titulo =>
+        tr('Tu biblioteca'),
+      ModoReproduccion.radio => nombreModo ?? tr('Radio'),
+      ModoReproduccion.vivo ||
+      ModoReproduccion.dj => nombreModo ?? pista.titulo,
+      _ => pista.albumTitulo ?? etiqueta ?? '',
+    };
     final Widget contexto = Column(
       children: <Widget>[
-        Text(
-          tr('REPRODUCIENDO DESDE'),
-          style: TextStyle(
-            fontFamily: NbFonts.ui,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.4,
-            color: c.text3,
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              AppIcons.phone,
+              size: 12,
+              color: etiqueta == null ? c.text3 : c.accent,
+            ),
+            const SizedBox(width: NbSpace.xs),
+            Flexible(
+              child: Text(
+                (etiqueta ?? tr('En este teléfono')).toUpperCase(),
+                // El lector de pantalla no ve el icono: oye las dos cosas.
+                semanticsLabel: <String>[
+                  tr('En este teléfono'),
+                  ?etiqueta,
+                ].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: NbFonts.ui,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                  color: etiqueta == null ? c.text3 : c.accent,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 2),
         AutoFitText(
-          pista.albumTitulo ?? tr('Tu biblioteca'),
+          origen,
           textAlign: TextAlign.center,
           maxLines: 2,
           minFontSize: 10.5,
@@ -330,7 +407,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ),
           Expanded(
             // Tocar "Reproduciendo desde [álbum]" abre el álbum ().
-            child: pista.albumId == null
+            child: pista.albumId == null || _modo != ModoReproduccion.normal
                 ? contexto
                 : GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -398,7 +475,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onLongPress: () => setState(() => _immersive = !_immersive),
-            child: LetraView(pistaId: pista.id),
+            child: _modo == ModoReproduccion.dj
+                ? const _LetraDj()
+                : LetraView(pistaId: pista.id),
           ),
         );
       case _View.cola:
@@ -406,7 +485,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
   }
 
-  Widget _meta(NbColors c, Pista pista, bool esFav) {
+  Widget _meta(
+    NbColors c,
+    Pista pista,
+    bool esFav,
+    String titulo,
+    String artista,
+  ) {
+    // Una emisora en vivo o una actuación no son canciones del catálogo.
+    final bool cancion =
+        _modo != ModoReproduccion.vivo && _modo != ModoReproduccion.dj;
     return Row(
       children: <Widget>[
         Expanded(
@@ -416,7 +504,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             children: <Widget>[
               // Título completo sin recorte (auto-ajusta y, si hace falta, 2 líneas).
               AutoFitText(
-                pista.titulo,
+                titulo,
                 maxLines: 2,
                 minFontSize: 16,
                 style: TextStyle(
@@ -430,11 +518,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               const SizedBox(height: 3),
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: pista.artistaId == null
+                onTap: pista.artistaId == null || !cancion
                     ? null
                     : () => _irA('/artist/${pista.artistaId}'),
                 child: Text(
-                  artistaVisible(pista.artistaNombre),
+                  artista,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -450,20 +538,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         ),
         const SizedBox(width: 4),
         // Acciones compactas (más pequeñas que el resto de la fila).
-        _DownloadButton(pistaId: pista.id),
-        _KaraokeIconButton(pistaId: pista.id),
-        const _SeguroIconButton(),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-          onPressed: () =>
-              ref.read(favoritesDaoProvider).setFavorita(pista.id, !esFav),
-          icon: Icon(
-            esFav ? AppIcons.heartFilled : AppIcons.heart,
-            color: esFav ? c.accent : c.text2,
-            size: 21,
+        if (cancion) _DownloadButton(pistaId: pista.id),
+        if (_controles.karaoke) _KaraokeIconButton(pistaId: pista.id),
+        if (_controles.modoSeguro) const _SeguroIconButton(),
+        if (cancion)
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            onPressed: () =>
+                ref.read(favoritesDaoProvider).setFavorita(pista.id, !esFav),
+            icon: Icon(
+              esFav ? AppIcons.heartFilled : AppIcons.heart,
+              color: esFav ? c.accent : c.text2,
+              size: 21,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -489,14 +578,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             thumbColor: c.accent,
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            disabledActiveTrackColor: c.accent,
+            disabledInactiveTrackColor: c.line2,
+            disabledThumbColor: c.accent,
           ),
+          // La radio propia es un reloj: el progreso se ve pero no se busca.
           child: Slider(
             value: value.clamp(0.0, 1.0),
-            onChanged: (double v) => setState(() => _seekDrag = v),
-            onChangeEnd: (double v) {
-              ref.read(playerControllerProvider.notifier).buscar(v);
-              setState(() => _seekDrag = null);
-            },
+            onChanged: _controles.buscar
+                ? (double v) => setState(() => _seekDrag = v)
+                : null,
+            onChangeEnd: _controles.buscar
+                ? (double v) {
+                    ref.read(playerControllerProvider.notifier).buscar(v);
+                    setState(() => _seekDrag = null);
+                  }
+                : null,
           ),
         ),
         Padding(
@@ -519,6 +616,47 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     );
   }
 
+  /// En lugar del progreso, un flujo en vivo dice que lo es. Ocupa el alto
+  /// del progreso: los controles no saltan al cambiar de modo.
+  Widget _enDirecto(NbColors c) {
+    return Stack(
+      alignment: Alignment.center,
+      children: <Widget>[
+        Visibility(
+          visible: false,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: _scrubberCuerpo(c, ref.read(playerControllerProvider)),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: c.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: NbSpace.s),
+            Text(
+              tr('En directo').toUpperCase(),
+              style: TextStyle(
+                fontFamily: NbFonts.ui,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.6,
+                color: c.text2,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   TextStyle _timeStyle(NbColors c) => TextStyle(
     fontFamily: NbFonts.ui,
     fontSize: 11.5,
@@ -531,23 +669,31 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
-        IconButton(
-          onPressed: ctrl.alternarAleatorio,
-          icon: Icon(
-            AppIcons.shuffle,
-            color: player.shuffle ? c.accent : c.text2,
-            size: 22,
+        // Lo que el modo no admite deja su hueco: el botón central no se
+        // mueve al pasar de la música a la radio.
+        _hueco(
+          _controles.aleatorioYRepetir,
+          IconButton(
+            onPressed: ctrl.alternarAleatorio,
+            icon: Icon(
+              AppIcons.shuffle,
+              color: player.shuffle ? c.accent : c.text2,
+              size: 22,
+            ),
           ),
         ),
-        IconButton(
-          onPressed: ctrl.anterior,
-          icon: Icon(AppIcons.prev, color: c.text, size: 32),
+        _hueco(
+          _controles.saltos,
+          IconButton(
+            onPressed: ctrl.anterior,
+            icon: Icon(AppIcons.prev, color: c.text, size: 32),
+          ),
         ),
         Semantics(
           button: true,
           label: player.playing ? tr('Pausar') : tr('Reproducir'),
           child: GestureDetector(
-            onTap: ctrl.alternarReproduccion,
+            onTap: ref.read(playbackActionsProvider).togglePlay,
             child: Container(
               width: 70,
               height: 70,
@@ -566,23 +712,39 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             ),
           ),
         ),
-        IconButton(
-          onPressed: ctrl.siguiente,
-          icon: Icon(AppIcons.next, color: c.text, size: 32),
+        _hueco(
+          _controles.saltos,
+          IconButton(
+            onPressed: ctrl.siguiente,
+            icon: Icon(AppIcons.next, color: c.text, size: 32),
+          ),
         ),
-        IconButton(
-          onPressed: ctrl.cicloRepeticion,
-          icon: Icon(
-            player.repeat == RepeatMode.one
-                ? AppIcons.repeatOne
-                : AppIcons.repeat,
-            color: player.repeat == RepeatMode.off ? c.text2 : c.accent,
-            size: 22,
+        _hueco(
+          _controles.aleatorioYRepetir,
+          IconButton(
+            onPressed: ctrl.cicloRepeticion,
+            icon: Icon(
+              player.repeat == RepeatMode.one
+                  ? AppIcons.repeatOne
+                  : AppIcons.repeat,
+              color: player.repeat == RepeatMode.off ? c.text2 : c.accent,
+              size: 22,
+            ),
           ),
         ),
       ],
     );
   }
+
+  /// [boton] si el modo lo admite; si no, su hueco (fuera del árbol de
+  /// accesibilidad y sin recibir toques).
+  Widget _hueco(bool visible, Widget boton) => Visibility(
+    visible: visible,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: boton,
+  );
 }
 
 /// Fondo ambiente con blur de la portada.
@@ -967,5 +1129,22 @@ class _DownloadButton extends ConsumerWidget {
       ),
       icon: Icon(AppIcons.download, color: c.text2, size: 20),
     );
+  }
+}
+
+/// La letra de la canción que manda en la actuación del DJ, en el reloj de la
+/// actuación: cambia sola con cada mezcla.
+class _LetraDj extends ConsumerWidget {
+  const _LetraDj();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(playerControllerProvider.select((PlayerState s) => s.capituloDj));
+    final CapituloDj? capitulo = ref
+        .read(playerControllerProvider.notifier)
+        .capituloActual;
+    return capitulo == null
+        ? const SizedBox.shrink()
+        : LetraView(pistaId: capitulo.pistaId, capitulo: capitulo);
   }
 }

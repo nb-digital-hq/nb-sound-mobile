@@ -14,3 +14,5 @@ contexto, las alternativas y sus consecuencias. La plantilla es [000-template.md
 | [005](005-qr-scanner.md) | Escáner QR con ZXing en lugar de ML Kit | Aceptado |
 | [006](006-internationalization.md) | Interfaz en español, inglés y portugués con el español como texto fuente | Aceptado |
 | [007](007-platforms-and-distribution.md) | Android verificado, iOS sin probar, distribución solo por GitHub | Aceptado |
+| [008](008-party-guest-client.md) | Invitado nativo de la fiesta del PC, sin guardar nada | Aceptado |
+| [009](009-live-radio-destinations.md) | Radio en vivo: directorio y emisoras, solo con su interruptor | Aceptado |

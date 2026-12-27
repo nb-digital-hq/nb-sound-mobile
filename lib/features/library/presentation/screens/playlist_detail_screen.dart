@@ -18,6 +18,8 @@ import '../../../player/application/playback.dart';
 import '../../../player/application/player_controller.dart';
 import '../../application/library_providers.dart';
 import '../widgets/collection_actions.dart';
+import '../../../radio/domain/emisoras.dart';
+import '../../../radio/presentation/convertir_emisora_button.dart';
 import '../widgets/pista_list.dart';
 import '../widgets/playlist_art.dart';
 import '../../../../core/i18n/i18n.dart';
@@ -130,8 +132,9 @@ class PlaylistDetailScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 16),
+                          // Los cuatro botones caben en una fila a 360 px.
                           Wrap(
-                            spacing: 8,
+                            spacing: 4,
                             runSpacing: 8,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: <Widget>[
@@ -147,7 +150,7 @@ class PlaylistDetailScreen extends ConsumerWidget {
                                   backgroundColor: c.accent,
                                   foregroundColor: c.ink,
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 28,
+                                    horizontal: 20,
                                     vertical: 12,
                                   ),
                                   shape: const StadiumBorder(),
@@ -167,6 +170,15 @@ class PlaylistDetailScreen extends ConsumerWidget {
                                 ),
                               ),
                               if (!dj) ShuffleCollectionButton(pistas: pistas),
+                              if (!dj)
+                                ConvertirEmisoraButton(
+                                  origen: OrigenEmisora.playlist,
+                                  id: playlistId,
+                                  tema: playlist?.nombre ?? '',
+                                  canciones: pistas
+                                      .where((Pista p) => p.id > 0)
+                                      .length,
+                                ),
                               if (dj)
                                 _DescargarActuacionButton(playlist: playlist)
                               else

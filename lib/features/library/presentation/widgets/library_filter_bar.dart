@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import '../../../../shared/theme/nb_estilo.dart';
 
 import '../../../../shared/theme/nb_colors.dart';
 import '../../../../shared/theme/nb_theme.dart';
@@ -97,7 +98,7 @@ class _LibraryFilterBarState extends State<LibraryFilterBar> {
                 filled: true,
                 fillColor: c.bg2,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(context.estilo.radioFila),
                   borderSide: BorderSide.none,
                 ),
                 contentPadding: const EdgeInsets.symmetric(vertical: 2),
@@ -111,7 +112,7 @@ class _LibraryFilterBarState extends State<LibraryFilterBar> {
             style: IconButton.styleFrom(
               backgroundColor: widget.ordenActivo ? c.soft : c.bg2,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(context.estilo.radioFila),
                 side: BorderSide(
                   color: widget.ordenActivo ? c.accent : c.line2,
                 ),
@@ -132,7 +133,7 @@ class _LibraryFilterBarState extends State<LibraryFilterBar> {
               style: IconButton.styleFrom(
                 backgroundColor: c.bg2,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(context.estilo.radioFila),
                   side: BorderSide(color: c.line2),
                 ),
               ),
@@ -148,8 +149,10 @@ class _LibraryFilterBarState extends State<LibraryFilterBar> {
 /// Icono representativo de un modo de visualización (para el botón de la barra).
 IconData iconoVista(LibraryViewMode m) => switch (m) {
   LibraryViewMode.lista => AppIcons.viewList,
-  LibraryViewMode.gridPequena => AppIcons.viewGridSmall,
+  LibraryViewMode.gridGrande => AppIcons.viewGridLarge,
   LibraryViewMode.gridMediana => AppIcons.viewGrid,
+  LibraryViewMode.gridPequena => AppIcons.viewGridSmall,
+  LibraryViewMode.mosaico => AppIcons.viewMosaico,
 };
 
 /// Hoja para elegir el modo de visualización de una sección. Marca el activo.

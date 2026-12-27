@@ -25,6 +25,14 @@
 
     <!-- El lector de QR abre la cámara sin audio: lo que el plugin de cámara declara de más se retira. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+
+    <!-- Puente con NB Hub Mobile (integración de la suite 1.1): solo lo abren las
+         apps firmadas con un certificado de la suite NB (res/values/nb_suite_certs.xml;
+         cada app tiene su propia clave). -->
+    <permission
+        android:name="com.nbsound.nb_sound_mobile.permission.SUITE"
+        android:protectionLevel="signature|knownSigner"
+        android:knownCerts="@array/nb_suite_certs" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <application
         android:label="NB Sound"
@@ -48,6 +56,23 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+                    <!-- Modo fiesta: el QR de invitados del PC (http://<IP local>/f/<token>)
+                 se abre en NB Sound si está instalado; si no, en la web. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="*" />
+                <data android:pathPattern="/f/..*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nbsound" android:host="fiesta" />
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
@@ -76,7 +101,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Widgets de la pantalla de inicio (Material You / M3) -->
+        <!-- Widgets de la pantalla de inicio: se pintan con el tema activo de la suite. -->
         <receiver
             android:name=".widget.CompactPlayerWidget"
             android:label="@string/widget_compact_label"
@@ -102,6 +127,18 @@
         </receiver>
 
         <receiver
+            android:name=".widget.LargePlayerWidget"
+            android:label="@string/widget_large_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_large_player_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.QuickActionsWidget"
             android:label="@string/widget_quick_label"
             android:exported="true">
@@ -112,6 +149,12 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_quick_actions_info" />
         </receiver>
+
+        <provider
+            android:name=".SuitePuente"
+            android:authorities="com.nbsound.nb_sound_mobile.suite"
+            android:exported="true"
+            android:permission="com.nbsound.nb_sound_mobile.permission.SUITE" />
 
         <receiver
             android:name=".widget.WidgetActionReceiver"
@@ -849,6 +892,14 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- NB Hub Mobile: abrirlo con el código de vínculo de NB Mesh. -->
+        <package android:name="com.nbhub.nb_hub_mobile" />
+        <package android:name="com.nbbooks.nb_books_mobile" />
+        <package android:name="com.nb.selfcare" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

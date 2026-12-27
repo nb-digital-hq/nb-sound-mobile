@@ -1,58 +1,111 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- NB Sound · accesos rápidos (3x1): reanudar, favoritas, biblioteca y destino. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:background="@drawable/widget_bg_rounded"
-    android:gravity="center"
-    android:padding="8dp">
+    android:layout_height="match_parent">
+    <!-- Fondo con el tema activo (tinte en ejecución). -->
+    <ImageView
+        android:id="@+id/widget_fondo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_forma_tarjeta"
+        android:importantForAccessibility="no" />
 
-    <!-- Botón Reanudar / Play -->
-    <ImageButton
-        android:id="@+id/widget_action_play"
-        android:layout_width="0dp"
-        android:layout_height="44dp"
-        android:layout_weight="1"
-        android:layout_margin="3dp"
-        android:background="@drawable/widget_pill_bg"
-        android:src="@drawable/ic_widget_play"
-        android:contentDescription="@string/accion_reanudar"
-        android:scaleType="centerInside" />
-
-    <!-- Botón Favoritas -->
-    <ImageButton
-        android:id="@+id/widget_action_fav"
-        android:layout_width="0dp"
-        android:layout_height="44dp"
-        android:layout_weight="1"
-        android:layout_margin="3dp"
-        android:background="@drawable/widget_pill_bg"
-        android:src="@drawable/ic_widget_fav"
-        android:contentDescription="@string/accion_favoritas"
-        android:scaleType="centerInside" />
-
-    <!-- Botón Biblioteca -->
-    <ImageButton
-        android:id="@+id/widget_action_library"
-        android:layout_width="0dp"
-        android:layout_height="44dp"
-        android:layout_weight="1"
-        android:layout_margin="3dp"
-        android:background="@drawable/widget_pill_bg"
-        android:src="@drawable/ic_widget_library"
-        android:contentDescription="@string/accion_biblioteca"
-        android:scaleType="centerInside" />
-
-    <!-- Botón Sincronizar / Conectar -->
-    <ImageButton
-        android:id="@+id/widget_action_sync"
-        android:layout_width="0dp"
-        android:layout_height="44dp"
-        android:layout_weight="1"
-        android:layout_margin="3dp"
-        android:background="@drawable/widget_pill_bg"
-        android:src="@drawable/ic_widget_sync"
-        android:contentDescription="@string/accion_conectar"
-        android:scaleType="centerInside" />
-</LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:padding="7dp">
+        <FrameLayout
+            android:id="@+id/rapido_play"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:contentDescription="@string/accion_reanudar">
+            <ImageView
+                android:id="@+id/rapido_play_fondo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_forma_pastilla"
+                android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/rapido_play_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_play"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/rapido_favoritas"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:contentDescription="@string/accion_favoritas">
+            <ImageView
+                android:id="@+id/rapido_favoritas_fondo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_forma_pastilla"
+                android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/rapido_favoritas_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_fav"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/rapido_biblioteca"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:contentDescription="@string/accion_biblioteca">
+            <ImageView
+                android:id="@+id/rapido_biblioteca_fondo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_forma_pastilla"
+                android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/rapido_biblioteca_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_library"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/rapido_destino"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_margin="3dp"
+            android:contentDescription="@string/accion_conectar">
+            <ImageView
+                android:id="@+id/rapido_destino_fondo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_forma_pastilla"
+                android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/rapido_destino_icono"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_phone"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

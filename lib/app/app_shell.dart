@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 
 import '../core/di/providers.dart';
 import '../data/db/daos/sync_state_dao.dart';
+import '../features/player/application/vigilancia_pc.dart';
 import '../shared/theme/nb_colors.dart';
+import '../shared/theme/nb_estilo.dart';
+import '../shared/widgets/aviso.dart';
 import '../shared/widgets/bottom_nav.dart';
 import '../shared/widgets/mini_player_bar.dart';
 import 'tab_reselect.dart';
@@ -60,7 +63,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         .then((String? v) {
           final int? i = int.tryParse(v ?? '');
           _pestanaGuardada = i;
-          if (!mounted || i == null || i <= 0 || i > 3) {
+          if (!mounted || i == null || i <= 0 || i >= kNavDestinations.length) {
             return;
           }
           // Solo si la persona no se movió ya a otra pestaña.
@@ -135,24 +138,52 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final NbColors c = context.nb;
+    final bool ambiente = context.estilo.fondoAmbiente;
+    ref.listen<int>(vigilanciaPcProvider, (_, _) {
+      avisar(
+        context,
+        tr('Tu PC no está disponible. La música vuelve a este teléfono.'),
+        dura: const Duration(seconds: 4),
+      );
+    });
 
     return PopScope<Object?>(
       // La shell nunca se "popea" sola: el atrás lo decide [_onPop] (volver a
       // Inicio o doble atrás para salir).
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) => _onPop(didPop),
-      child: Scaffold(
-        backgroundColor: c.bg,
-        body: SafeArea(bottom: false, child: widget.navigationShell),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const MiniPlayerBar(),
-            BottomNav(
-              currentIndex: widget.navigationShell.currentIndex,
-              onTap: _onTap,
-            ),
-          ],
+      // Nítido: un velo del color ambiente del tema detrás de pestañas y barra
+      // (la barra es transparente y se funde con él), como el fondo con
+      // material del lenguaje en el escritorio.
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.bg,
+          gradient: ambiente
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    Color.alphaBlend(c.ambient.withValues(alpha: 0.16), c.bg),
+                    c.bg,
+                    Color.alphaBlend(c.ambient.withValues(alpha: 0.10), c.bg),
+                  ],
+                  stops: const <double>[0, 0.45, 1],
+                )
+              : null,
+        ),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(bottom: false, child: widget.navigationShell),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const MiniPlayerBar(),
+              BottomNav(
+                currentIndex: widget.navigationShell.currentIndex,
+                onTap: _onTap,
+              ),
+            ],
+          ),
         ),
       ),
     );

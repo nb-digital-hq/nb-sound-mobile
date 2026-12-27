@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Certificados de firma (SHA-256) de las apps móviles de la suite NB. Cada app se
+         publica con su propia clave, así que el permiso de firma `…permission.SUITE` se
+         declara `signature|knownSigner` (Android 12+): lo reciben las apps firmadas con
+         cualquiera de estos certificados. Son públicos: van dentro de cada APK. -->
+    <string-array name="nb_suite_certs" translatable="false">
+        <!-- NB Books Mobile -->
+        <item>73F3B266F08C764B53A8D27AE4369B459EB46EC1F5D0A9B819DB955C08157022</item>
+        <!-- NB Hub Mobile -->
+        <item>E47636C46A09684E6BDD78FC1DC7B23D3EFBEC462678C94122BE6D759DD84D50</item>
+        <!-- NB SelfCare Mobile -->
+        <item>2AB8EB929D00EAD33DB853656A180FDF283361897AC99C9AC3D0EDF83F5ADBF0</item>
+        <!-- NB Sound Mobile -->
+        <item>00590F1020E1E91C3374E3D22211D2480D7332F5F82901AC0E5FBD19493BF72D</item>
+        <!-- NB Capital Mobile -->
+        <item>A52C3F4DBB96AABD3D7EA0BE6944B3DE7FCAC85268D1733D26522E25B3F5ABD6</item>
+        <!-- NB Vault Mobile -->
+        <item>087D235805BA1A05EF7189E78D81D2621577DA65C360A438AECD52817D80CD57</item>
+        <!-- NB Memory Mobile -->
+        <item>029A1D970C145A622AFA61DD0BE130BD4DEF90F001EC4ECE52BF0B933A74E650</item>
+    </string-array>
+</resources>

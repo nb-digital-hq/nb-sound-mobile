@@ -32,7 +32,7 @@ Velocidad de 0,5× a 2×. El temporizador pausa tras 5, 10, 15, 30, 45 o 60 minu
 
 ## Fuera de la app
 
-Notificación, pantalla de bloqueo, auriculares y relojes controlan la reproducción. En Android hay tres widgets
+Notificación, pantalla de bloqueo, auriculares y relojes controlan la reproducción. En Android hay cuatro widgets
 para la pantalla de inicio. Con teclado: Espacio reproduce o pausa, las flechas avanzan o retroceden 10 s y Ctrl
 con flecha cambia de canción.
 

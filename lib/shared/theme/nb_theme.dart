@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'nb_colors.dart';
+import 'nb_estilo.dart';
 
 part 'temas_suite.dart';
 
@@ -61,8 +62,8 @@ NbColors _buildColors({
 }) {
   final Color accent = Color(acento);
   final Color bordeC = Color(borde);
-  // Tinta legible sobre el acento según su luminancia.
-  final Color ink = accent.computeLuminance() > 0.55
+  // Tinta legible sobre el acento: blanca mientras contraste al menos 2,5.
+  final Color ink = accent.computeLuminance() > 0.37
       ? const Color(0xFF0A0A0A)
       : const Color(0xFFFFFFFF);
   return NbColors(
@@ -149,11 +150,14 @@ String nbThemeKeyFromStored(String? v) {
 NbThemeDef nbThemeByKey(String key) =>
     _porKey[key] ?? _porKey[nbThemeKeyFromStored(key)]!;
 
-/// Construye el [ThemeData] de la app a partir de la clave de tema [key].
+/// Construye el [ThemeData] de la app a partir de la clave de tema [key] y del
+/// lenguaje de diseño (los dos ejes son independientes: el color sale del tema
+/// y la geometría del lenguaje).
 abstract final class NbTheme {
-  static ThemeData build(String key) {
+  static ThemeData build(String key, [NbLenguaje lenguaje = NbLenguaje.tonal]) {
     final NbThemeDef def = nbThemeByKey(key);
     final NbColors c = def.colors;
+    final NbEstilo e = NbEstilo.de(lenguaje, papel: def.papel);
     final Brightness brightness = def.brightness;
     final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: c.accent,
@@ -172,7 +176,36 @@ abstract final class NbTheme {
       canvasColor: c.bg,
       fontFamily: NbFonts.ui,
       splashFactory: InkSparkle.splashFactory,
-      extensions: <ThemeExtension<dynamic>>[c],
+      extensions: <ThemeExtension<dynamic>>[c, e],
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(shape: _formaBoton(e)),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: _formaBoton(e),
+          side: BorderSide(color: c.line2),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(shape: _formaBoton(e)),
+      ),
+      inputDecorationTheme: _campos(c, e),
+      switchTheme: _interruptores(c, e),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.bg2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(e.radioHoja),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.bg2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(e.radioHoja),
+          side: e.bordeTarjeta ? BorderSide(color: c.line) : BorderSide.none,
+        ),
+      ),
       textTheme: _textTheme(c),
       iconTheme: IconThemeData(color: c.text, size: 22),
       dividerColor: c.line,
@@ -198,6 +231,79 @@ abstract final class NbTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         elevation: 4,
+      ),
+    );
+  }
+
+  /// Tonal usa cápsulas; Suave y Nítido, esquinas de control contenidas.
+  static OutlinedBorder _formaBoton(NbEstilo e) =>
+      e.lenguaje == NbLenguaje.tonal ? const StadiumBorder() : e.formaControl();
+
+  /// Tonal y Suave rellenan el campo; Nítido lo marca con un trazo inferior
+  /// que se refuerza con el acento al enfocarlo.
+  static InputDecorationTheme _campos(NbColors c, NbEstilo e) {
+    if (e.campoSubrayado) {
+      final BorderRadius arriba = BorderRadius.vertical(
+        top: Radius.circular(e.radioControl),
+      );
+      return InputDecorationTheme(
+        filled: true,
+        fillColor: c.bg2,
+        border: UnderlineInputBorder(
+          borderRadius: arriba,
+          borderSide: BorderSide(color: c.line2),
+        ),
+        enabledBorder: UnderlineInputBorder(
+          borderRadius: arriba,
+          borderSide: BorderSide(color: c.line2),
+        ),
+        focusedBorder: UnderlineInputBorder(
+          borderRadius: arriba,
+          borderSide: BorderSide(color: c.accent, width: 2),
+        ),
+      );
+    }
+    final OutlineInputBorder sinBorde = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(
+        e.lenguaje == NbLenguaje.tonal ? 14 : e.radioControl,
+      ),
+      borderSide: e.papel ? BorderSide(color: c.line2) : BorderSide.none,
+    );
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: c.bg2,
+      border: sinBorde,
+      enabledBorder: sinBorde,
+      focusedBorder: sinBorde.copyWith(
+        borderSide: BorderSide(color: c.accent, width: 1.5),
+      ),
+    );
+  }
+
+  /// Tonal: pista con contorno y pulsador que crece. Suave: pista limpia sin
+  /// contorno. Nítido: contorno visible también encendido.
+  static SwitchThemeData _interruptores(NbColors c, NbEstilo e) {
+    return SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) => s.contains(WidgetState.selected)
+            ? c.ink
+            : (e.lenguaje == NbLenguaje.suave ? c.text : c.text3),
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) =>
+            s.contains(WidgetState.selected) ? c.accent : c.bg3,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> s) => switch (e.lenguaje) {
+          NbLenguaje.suave => Colors.transparent,
+          NbLenguaje.nitido =>
+            s.contains(WidgetState.selected) ? c.accent : c.text3,
+          NbLenguaje.tonal =>
+            s.contains(WidgetState.selected) ? Colors.transparent : c.text3,
+        },
+      ),
+      trackOutlineWidth: WidgetStatePropertyAll<double>(
+        e.lenguaje == NbLenguaje.nitido ? 1.5 : 2,
       ),
     );
   }

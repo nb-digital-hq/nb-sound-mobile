@@ -13,7 +13,9 @@ const int baseActuacion = -(1 << 40);
 
 int idActuacion(int playlistId) => baseActuacion - playlistId;
 
-bool esActuacion(int pistaId) => pistaId <= baseActuacion;
+/// Por debajo de `-(1 << 41)` están las emisoras en vivo (`baseVivo`).
+bool esActuacion(int pistaId) =>
+    pistaId <= baseActuacion && pistaId > -(1 << 41);
 
 int playlistDeActuacion(int pistaId) => baseActuacion - pistaId;
 
@@ -24,6 +26,7 @@ class CapituloDj {
     required this.posicion,
     required this.inicio,
     required this.manda,
+    this.mapa = const <({Duration audio, Duration cancion})>[],
   });
 
   final int pistaId;
@@ -34,6 +37,34 @@ class CapituloDj {
 
   /// Pasa a mandar (la mitad de la mezcla que la trae).
   final Duration manda;
+
+  /// Por dónde va la canción en cada momento del audio (la mezcla cambia un poco
+  /// su velocidad). Vacío si el PC aún no lo anotó: entonces no se puede situar
+  /// su letra.
+  final List<({Duration audio, Duration cancion})> mapa;
+
+  /// El momento de la actuación en que suena [cancion], un momento de la canción:
+  /// en línea recta entre dos anotaciones y a velocidad normal fuera de ellas.
+  Duration enActuacion(Duration cancion) {
+    if (mapa.isEmpty) {
+      return inicio + cancion;
+    }
+    int k = 0;
+    while (k < mapa.length && mapa[k].cancion <= cancion) {
+      k++;
+    }
+    if (k == 0) {
+      return mapa.first.audio + (cancion - mapa.first.cancion);
+    }
+    final ({Duration audio, Duration cancion}) a = mapa[k - 1];
+    if (k == mapa.length) {
+      return a.audio + (cancion - a.cancion);
+    }
+    final ({Duration audio, Duration cancion}) b = mapa[k];
+    final int tramo = (b.cancion - a.cancion).inMicroseconds;
+    final double parte = (cancion - a.cancion).inMicroseconds / tramo;
+    return a.audio + (b.audio - a.audio) * parte;
+  }
 }
 
 Duration _seg(Object? v) =>
@@ -54,6 +85,12 @@ List<CapituloDj> capitulosDe(Playlist pl) {
             posicion: (c['posicion'] as num?)?.toInt() ?? 0,
             inicio: _seg(c['inicio_seg']),
             manda: _seg(c['manda_seg']),
+            mapa: <({Duration audio, Duration cancion})>[
+              if (c['mapa'] case final List<Object?> pares)
+                for (final Object? par in pares)
+                  if (par case <Object?>[final num audio, final num cancion])
+                    (audio: _seg(audio), cancion: _seg(cancion)),
+            ],
           ),
     ];
   } on FormatException {
@@ -144,6 +181,13 @@ Playlist playlistDj({
         'posicion': c.posicion,
         'inicio_seg': c.inicio.inMilliseconds / 1000,
         'manda_seg': c.manda.inMilliseconds / 1000,
+        'mapa': <List<double>>[
+          for (final ({Duration audio, Duration cancion}) m in c.mapa)
+            <double>[
+              m.audio.inMilliseconds / 1000,
+              m.cancion.inMilliseconds / 1000,
+            ],
+        ],
       },
   ]),
   contenidoEditable: false,

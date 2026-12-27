@@ -17,10 +17,13 @@ QR" que muestra el PC.
 
 ## Lo básico
 
-* **Inicio:** accesos rápidos, lo que escuchas a menudo, tus favoritas, artistas y playlists.
-* **Buscar:** busca canciones, artistas, álbumes y playlists; entiende errores de escritura y acentos.
+* **Inicio:** "Sigue escuchando", accesos rápidos, lo que escuchas a menudo, tus favoritas, artistas y playlists.
 * **Biblioteca:** álbumes, artistas y pistas, con orden y vista configurables.
 * **Playlists:** las tuyas, las del PC y "Tus me gusta".
+* **Radio:** tus emisoras siempre al aire en un sintonizador de FM, y la radio en vivo.
+* **Fiesta:** únete a la fiesta de tu PC con su QR o su enlace.
+* **Buscar:** la lupa arriba a la derecha; busca canciones, artistas, álbumes y playlists y entiende errores de
+  escritura y acentos.
 * Toca una canción para reproducirla. El mini reproductor queda abajo; tócalo para abrir el reproductor.
 
 Todo lo que descargas sigue funcionando sin el PC ([descargas](offline.md)).

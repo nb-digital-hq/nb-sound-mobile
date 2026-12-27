@@ -1,5 +1,6 @@
 import '../../local_media/application/local_media_mapper.dart';
 import 'dart:async';
+import '../../../shared/theme/nb_estilo.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -222,7 +223,7 @@ class _Buscador extends StatelessWidget {
           filled: true,
           fillColor: c.bg2,
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(context.estilo.radioFila),
             borderSide: BorderSide.none,
           ),
           contentPadding: const EdgeInsets.symmetric(vertical: 2),
@@ -258,7 +259,7 @@ class _Resumen extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: c.bg2,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(context.estilo.radioTarjeta),
           border: Border.all(color: c.line2),
         ),
         child: Column(
@@ -409,7 +410,7 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: c.bg3,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(context.estilo.radioControl),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -491,7 +492,7 @@ class _Acciones extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
             decoration: BoxDecoration(
               color: c.bg2,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(context.estilo.radioFila),
               border: Border.all(color: c.line2),
             ),
             child: Row(
@@ -530,7 +531,6 @@ class _Acciones extends ConsumerWidget {
                 ),
                 Switch(
                   value: descargarTodo,
-                  activeThumbColor: c.accent,
                   onChanged: (bool v) async {
                     // La preferencia se guarda siempre (cada sync la honra). Al
                     // activar, se intenta encolar ya, avisando si no hay PC.
@@ -691,7 +691,7 @@ class _DownloadCounter extends ConsumerWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: c.bg2,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(context.estilo.radioFila),
           border: Border.all(color: c.line2),
         ),
         child: Column(

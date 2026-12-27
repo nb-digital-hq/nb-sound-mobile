@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/theme/nb_colors.dart';
+import '../../../shared/theme/nb_estilo.dart';
 import '../../../shared/theme/nb_theme.dart';
+import '../../../shared/theme/theme_controller.dart';
 import '../../../shared/widgets/app_icons.dart';
 import '../../../shared/widgets/sub_header.dart';
 import '../../../core/i18n/i18n.dart';
@@ -52,6 +54,12 @@ class ConfiguracionScreen extends ConsumerWidget {
               onTap: () => context.push('/temas'),
             ),
             _Tile(
+              icon: AppIcons.layout,
+              label: tr('Lenguaje de diseño'),
+              subtitle: nombreLenguaje(ref.watch(lenguajeProvider)),
+              onTap: () => _elegirLenguaje(context, ref),
+            ),
+            _Tile(
               icon: AppIcons.globe,
               label: tr('Idioma'),
               subtitle: _nombreIdioma(ref.watch(idiomaControllerProvider)),
@@ -74,6 +82,12 @@ class ConfiguracionScreen extends ConsumerWidget {
                 ref.watch(syncControllerProvider.select((SyncState s) => s.pc)),
               ),
               onTap: () => _abrirHub(context),
+            ),
+            _Tile(
+              icon: AppIcons.sparkles,
+              label: tr('Suite NB Digital'),
+              subtitle: tr('Tablero, continuidad y copias automáticas'),
+              onTap: () => context.push('/suite'),
             ),
             _Tile(
               icon: AppIcons.candado,
@@ -221,6 +235,43 @@ Future<void> _elegirIdioma(BuildContext context, WidgetRef ref) async {
   );
   if (elegido != null && elegido != actual) {
     ref.read(idiomaControllerProvider.notifier).elegir(elegido);
+  }
+}
+
+/// Nombre neutro de cada lenguaje (igual que en el escritorio).
+String nombreLenguaje(NbLenguaje l) => switch (l) {
+  NbLenguaje.tonal => tr('Tonal'),
+  NbLenguaje.suave => tr('Suave'),
+  NbLenguaje.nitido => tr('Nítido'),
+};
+
+String _descripcionLenguaje(NbLenguaje l) => switch (l) {
+  NbLenguaje.tonal => tr('Píldoras, lienzo flotante y superficies tonales.'),
+  NbLenguaje.suave => tr('Cápsulas suaves y tarjetas agrupadas.'),
+  NbLenguaje.nitido => tr('Fondo continuo, trazos rectos y barra de acento.'),
+};
+
+/// Cambia la forma de la app sin tocar los colores del tema; se aplica y se
+/// guarda al instante, sin botón «Guardar».
+Future<void> _elegirLenguaje(BuildContext context, WidgetRef ref) async {
+  final NbLenguaje actual = ref.read(lenguajeProvider);
+  final NbLenguaje? elegido = await mostrarHojaMenu<NbLenguaje>(
+    context,
+    builder: (BuildContext ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (final NbLenguaje l in NbLenguaje.values)
+          ListTile(
+            title: Text(nombreLenguaje(l)),
+            subtitle: Text(_descripcionLenguaje(l)),
+            trailing: l == actual ? const Icon(AppIcons.check) : null,
+            onTap: () => Navigator.of(ctx).pop(l),
+          ),
+      ],
+    ),
+  );
+  if (elegido != null && elegido != actual) {
+    ref.read(lenguajeProvider.notifier).elegir(elegido);
   }
 }
 

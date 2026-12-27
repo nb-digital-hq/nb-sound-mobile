@@ -14,6 +14,10 @@ demo:
 test:
     flutter test
 
+# Prueba cruzada con el PC (necesita el proyecto de NB Sound al lado).
+contrato-pc:
+    tool/contrato_cruzado.sh
+
 guardianes:
     dart run tool/guardianes/todos.dart
 

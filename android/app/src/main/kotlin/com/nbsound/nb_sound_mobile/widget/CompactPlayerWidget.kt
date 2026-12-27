@@ -14,45 +14,23 @@ class CompactPlayerWidget : AppWidgetProvider() {
 
     companion object {
         fun updateWidgets(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-            val state = WidgetHelper.getTrackState(context)
-            val isIdle = state.title == "NB Sound" && state.artist.isEmpty()
-            val displayTitle = if (isIdle) "NB Sound" else state.title
-            val displayArtist = if (isIdle) context.getString(R.string.widget_toca_reproducir) else state.artist
-            val coverBitmap = WidgetHelper.loadArtworkBitmap(state.artUri, 128)
+            val estado = WidgetHelper.getTrackState(context)
+            val tema = WidgetHelper.getTheme(context)
+            val portada = WidgetHelper.loadArtworkBitmap(estado.artUri, 160)
+            val lado = WidgetHelper.dp(context, 44f).toInt()
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_compact_player)
-
-                views.setTextViewText(R.id.widget_title, displayTitle)
-                views.setTextViewText(R.id.widget_artist, displayArtist)
-
-                if (coverBitmap != null) {
-                    views.setImageViewBitmap(R.id.widget_cover, coverBitmap)
-                } else {
-                    views.setImageViewResource(R.id.widget_cover, R.drawable.widget_cover_empty)
-                }
-
-                val playIcon = if (state.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-                views.setImageViewResource(R.id.widget_btn_play, playIcon)
-
-                // PendingIntents
-                views.setOnClickPendingIntent(
-                    R.id.widget_root,
-                    WidgetHelper.getPendingIntentForActivity(context, null, 1)
-                )
-
-                val playIntent = if (isIdle) {
-                    WidgetHelper.getPendingIntentForActivity(context, "/inicio", 2)
-                } else {
-                    WidgetHelper.getPendingIntentForAction(context, WidgetHelper.ACTION_PLAY_PAUSE, 2)
-                }
-                views.setOnClickPendingIntent(R.id.widget_btn_play, playIntent)
-
-                views.setOnClickPendingIntent(
-                    R.id.widget_btn_next,
-                    WidgetHelper.getPendingIntentForAction(context, WidgetHelper.ACTION_NEXT, 3)
-                )
-
+                WidgetPintor.fondo(views, tema)
+                WidgetPintor.portada(context, views, R.id.compacto_portada, portada, tema, lado, 12f)
+                WidgetPintor.textos(context, views, R.id.compacto_titulo, R.id.compacto_artista, null, estado, tema)
+                views.setImageViewResource(R.id.compacto_destino_icono, WidgetPintor.destinoIcono(estado))
+                WidgetPintor.tenir(views, R.id.compacto_destino_icono, tema.acento)
+                views.setTextViewText(R.id.compacto_destino, WidgetPintor.destinoTexto(context, estado))
+                views.setTextColor(R.id.compacto_destino, tema.acento)
+                WidgetPintor.play(views, R.id.compacto_play, R.id.compacto_play_disco, R.id.compacto_play_icono, estado, tema)
+                WidgetPintor.tenir(views, R.id.compacto_siguiente, tema.texto)
+                WidgetPintor.clics(context, views, estado, 1, R.id.compacto_play, null, R.id.compacto_siguiente)
                 manager.updateAppWidget(appWidgetId, views)
             }
         }

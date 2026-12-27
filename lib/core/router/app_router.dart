@@ -26,6 +26,11 @@ import '../../features/profile/presentation/icono_app_screen.dart';
 import '../../features/profile/presentation/perfil_screen.dart';
 import '../../features/profile/presentation/privacidad_screen.dart';
 import '../../features/profile/presentation/temas_screen.dart';
+import '../../features/radio/presentation/radio_screen.dart';
+import '../../features/suite/domain/contrato_suite.dart';
+import '../../features/suite/presentation/abrir_desde_suite.dart';
+import '../../features/fiesta/presentation/fiesta_screen.dart';
+import '../../features/suite/presentation/suite_screen.dart';
 import '../../features/sync/presentation/sync_screen.dart';
 import '../../shared/theme/nb_colors.dart';
 import '../../shared/widgets/mini_player_bar.dart';
@@ -48,6 +53,8 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
   return GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/inicio',
+    // Una dirección desconocida (un enlace ajeno o de otra versión) lleva a Inicio.
+    onException: (_, _, GoRouter router) => router.go('/inicio'),
     routes: <RouteBase>[
       StatefulShellRoute.indexedStack(
         parentNavigatorKey: _rootKey,
@@ -76,22 +83,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
-                path: '/buscar',
-                builder: (BuildContext context, GoRouterState state) =>
-                    const ScrollArribaAlReseleccionar(
-                      tab: 1,
-                      child: BuscarScreen(),
-                    ),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: <RouteBase>[
-              GoRoute(
                 path: '/biblioteca',
                 builder: (BuildContext context, GoRouterState state) =>
                     const ScrollArribaAlReseleccionar(
-                      tab: 2,
+                      tab: 1,
                       child: BibliotecaScreen(),
                     ),
               ),
@@ -103,8 +98,38 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
                 path: '/playlists',
                 builder: (BuildContext context, GoRouterState state) =>
                     const ScrollArribaAlReseleccionar(
-                      tab: 3,
+                      tab: 2,
                       child: PlaylistsScreen(),
+                    ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/radio',
+                builder: (BuildContext context, GoRouterState state) =>
+                    const ScrollArribaAlReseleccionar(
+                      tab: 3,
+                      child: RadioScreen(),
+                    ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              // `?u=` trae el enlace de invitados cuando la fiesta se abre desde
+              // un QR, un enlace `nbsound://fiesta` o la página web del PC, y
+              // `?v=` la pestaña que el invitado tenía abierta en esa página.
+              GoRoute(
+                path: '/fiesta',
+                builder: (BuildContext context, GoRouterState state) =>
+                    ScrollArribaAlReseleccionar(
+                      tab: 4,
+                      child: FiestaScreen(
+                        enlace: state.uri.queryParameters['u'],
+                        vista: state.uri.queryParameters['v'],
+                      ),
                     ),
               ),
             ],
@@ -144,6 +169,13 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             path: '/favoritas',
             builder: (BuildContext context, GoRouterState state) =>
                 const FavoritasScreen(),
+          ),
+          // Buscar se abre desde la lupa de la barra superior, encima de la
+          // pestaña actual y con el mini-reproductor debajo.
+          GoRoute(
+            path: '/buscar',
+            builder: (BuildContext context, GoRouterState state) =>
+                const BuscarScreen(),
           ),
         ],
       ),
@@ -223,6 +255,42 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
         parentNavigatorKey: _rootKey,
         builder: (BuildContext context, GoRouterState state) =>
             const SyncScreen(),
+      ),
+      GoRoute(
+        path: '/suite',
+        parentNavigatorKey: _rootKey,
+        builder: (BuildContext context, GoRouterState state) =>
+            const SuiteScreen(),
+      ),
+      // Funciones entre apps: NB SelfCare o NB Books piden una playlist.
+      GoRoute(
+        path: '/suite/reproducir/:tipo/:id',
+        parentNavigatorKey: _rootKey,
+        builder: (BuildContext context, GoRouterState state) =>
+            AbrirPistaDesdeSuite(
+              pistaId: 0,
+              playlist: (
+                local: state.pathParameters['tipo'] == 'local',
+                id: _intParam(state, 'id'),
+              ),
+            ),
+      ),
+      // Rutas de Spotlight y de la orden `abrir` de NB Hub (`nb-sound://pista/7`, que llega como `/suite/pista/7`).
+      GoRoute(
+        path: '/suite/:tipo/:id',
+        parentNavigatorKey: _rootKey,
+        redirect: (BuildContext context, GoRouterState state) {
+          final ({String tipo, int id})? r = rutaSuite(state.uri.path);
+          return switch (r?.tipo) {
+            'album' => '/album/${r!.id}',
+            'artista' => '/artist/${r!.id}',
+            'playlist' => '/playlist/${r!.id}',
+            'pista' => null,
+            _ => '/inicio',
+          };
+        },
+        builder: (BuildContext context, GoRouterState state) =>
+            AbrirPistaDesdeSuite(pistaId: _intParam(state, 'id')),
       ),
       GoRoute(
         path: '/descargas',

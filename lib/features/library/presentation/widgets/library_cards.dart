@@ -1,5 +1,6 @@
 import '../../../local_media/application/local_media_mapper.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../../shared/theme/nb_estilo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -127,6 +128,21 @@ class AlbumTile extends ConsumerWidget {
   }
 }
 
+/// Modo mosaico: las celdas de cuadrícula muestran solo la portada (el
+/// nombre queda para lectores de pantalla y la pulsación larga).
+class SoloPortadas extends InheritedWidget {
+  const SoloPortadas({super.key, required this.activo, required super.child});
+
+  final bool activo;
+
+  static bool de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SoloPortadas>()?.activo ??
+      false;
+
+  @override
+  bool updateShouldNotify(SoloPortadas old) => old.activo != activo;
+}
+
 /// Celda de cuadrícula **a prueba de desbordes**: la portada va en un `Expanded`
 /// con relación 1:1, así se encoge para ceder espacio a los textos y la celda
 /// nunca desborda, sea cual sea el nº de columnas (cuadrícula pequeña/mediana).
@@ -163,6 +179,17 @@ class _CoverGridCell extends StatelessWidget {
             kind: kind,
             coverSeed: seed,
           );
+    if (SoloPortadas.de(context)) {
+      return Semantics(
+        button: true,
+        label: subtitle == null ? title : '$title, $subtitle',
+        excludeSemantics: true,
+        child: Tooltip(
+          message: title,
+          child: GestureDetector(onTap: onTap, child: media),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -382,74 +409,85 @@ class _PlaylistCardBase extends StatelessWidget {
         context.push(ruta);
       },
       onLongPress: onLongPress,
-      // La portada va en un `Expanded` (se encoge para ceder espacio al texto),
-      // así la celda nunca desborda sea cual sea el nº de columnas (en la
-      // cuadrícula pequeña, el "N pistas" quedaría bajo la carátula).
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: Stack(
-                children: <Widget>[
-                  Positioned.fill(
-                    child: PlaylistArt(
-                      pistas: pistas,
-                      size: double.infinity,
-                      radius: 14,
-                      seed: seed,
-                      cacheSize: 110,
-                    ),
-                  ),
-                  if (pinned)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: c.bg.withValues(alpha: 0.7),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          AppIcons.pinFilled,
-                          color: c.accent,
-                          size: 14,
-                        ),
-                      ),
-                    ),
-                ],
+      child: SoloPortadas.de(context)
+          ? Semantics(
+              button: true,
+              label: '$nombre, $subtitulo',
+              excludeSemantics: true,
+              child: PlaylistArt(
+                pistas: pistas,
+                size: double.infinity,
+                radius: 14,
+                seed: seed,
+                cacheSize: 110,
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            nombre,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: NbFonts.ui,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: c.text,
-            ),
-          ),
-          Text(
-            subtitulo,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: NbFonts.ui,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: c.text3,
-            ),
-          ),
-        ],
-      ),
+            )
+          : _conTexto(c),
     );
   }
+
+  // La portada va en un `Expanded` (se encoge para ceder espacio al texto),
+  // así la celda nunca desborda sea cual sea el nº de columnas (en la
+  // cuadrícula pequeña, el "N pistas" quedaría bajo la carátula).
+  Widget _conTexto(NbColors c) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Expanded(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: PlaylistArt(
+                  pistas: pistas,
+                  size: double.infinity,
+                  radius: 14,
+                  seed: seed,
+                  cacheSize: 110,
+                ),
+              ),
+              if (pinned)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: c.bg.withValues(alpha: 0.7),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(AppIcons.pinFilled, color: c.accent, size: 14),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        nombre,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: NbFonts.ui,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          color: c.text,
+        ),
+      ),
+      Text(
+        subtitulo,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: NbFonts.ui,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: c.text3,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Tarjeta de playlist del PC (read-only).
@@ -657,7 +695,7 @@ class MeGustaCard extends StatelessWidget {
               aspectRatio: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(context.estilo.radioFila),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -715,7 +753,7 @@ class MeGustaTile extends StatelessWidget {
         height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(context.estilo.radioControl),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,

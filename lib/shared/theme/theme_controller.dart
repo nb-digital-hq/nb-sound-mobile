@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/di/providers.dart';
+import 'nb_estilo.dart';
 import 'nb_theme.dart';
 
 /// Clave de persistencia del tema en la kv de estado (SyncEstado).
@@ -29,3 +30,26 @@ class ThemeController extends Notifier<String> {
 /// Provider del tema activo (clave).
 final NotifierProvider<ThemeController, String> themeControllerProvider =
     NotifierProvider<ThemeController, String>(ThemeController.new);
+
+/// Clave de persistencia del lenguaje de diseño (mismo valor que el escritorio).
+const String kLenguajePrefKey = 'lenguaje_diseno';
+
+/// Lenguaje leído de disco en `main()`, para que el primer fotograma ya salga
+/// con la geometría elegida (sin parpadeo del predeterminado).
+final Provider<NbLenguaje> initialLenguajeProvider = Provider<NbLenguaje>(
+  (Ref ref) => NbLenguaje.tonal,
+);
+
+/// Lenguaje de diseño activo: Tonal, Suave o Nítido. Se guarda al instante.
+class LenguajeController extends Notifier<NbLenguaje> {
+  @override
+  NbLenguaje build() => ref.read(initialLenguajeProvider);
+
+  void elegir(NbLenguaje l) {
+    state = l;
+    ref.read(syncStateDaoProvider).setValor(kLenguajePrefKey, l.id);
+  }
+}
+
+final NotifierProvider<LenguajeController, NbLenguaje> lenguajeProvider =
+    NotifierProvider<LenguajeController, NbLenguaje>(LenguajeController.new);

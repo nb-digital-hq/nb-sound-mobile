@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nb_sound_mobile/core/security/secure_store.dart';
+import 'package:nb_sound_mobile/data/db/daos/sync_state_dao.dart';
 import 'package:nb_sound_mobile/data/db/database.dart';
 import 'package:nb_sound_mobile/features/sync/data/sync_repository.dart';
 
@@ -355,6 +356,133 @@ void main() {
       final SyncResult r = await repo.sync(_pc);
       expect(r.pistasDelta, isEmpty); // primera carga: nada que propagar
       expect(r.pistasBorradas, <int>[200]); // los borrados sí viajan siempre
+    },
+  );
+
+  test(
+    'una tumba vieja no borra la entidad que el PC recreó con el mismo id',
+    () async {
+      // Caso real: el PC borra la pista 2613 (tumba v23677) y la reimporta con
+      // el mismo id (v23679); las dos noticias llegan en la misma página.
+      await db.syncStateDao.setUltimaSyncVersion(23000);
+      await db.syncStateDao.setValor(SyncStateDao.kReparacionTumbas, '1');
+      final SyncRepository repo = _repoWith(db, (RequestOptions o) {
+        if (o.path.contains('/history')) {
+          return (200, <String, dynamic>{'ok': true});
+        }
+        return (
+          200,
+          <String, dynamic>{
+            'has_more': false,
+            'sync_version_actual': 23818,
+            'pistas': <Map<String, dynamic>>[
+              <String, dynamic>{
+                ..._pista(2613, 'Recreada'),
+                'sync_version': 23679,
+              },
+              <String, dynamic>{
+                ..._pista(2612, 'Borrada después'),
+                'sync_version': 23600,
+              },
+            ],
+            'tombstones': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'entidad': 'pista',
+                'entidad_id': 2613,
+                'sync_version': 23677,
+              },
+              <String, dynamic>{
+                'entidad': 'pista',
+                'entidad_id': 2612,
+                'sync_version': 23686,
+              },
+            ],
+          },
+        );
+      });
+
+      final SyncResult r = await repo.sync(_pc);
+      expect((await db.catalogDao.getPista(2613))?.titulo, 'Recreada');
+      expect(await db.catalogDao.getPista(2612), isNull);
+      expect(r.pistasBorradas, <int>[2612]);
+    },
+  );
+
+  test(
+    'entre páginas, la recreación posterior a la tumba no cuenta como borrada',
+    () async {
+      await db.syncStateDao.setUltimaSyncVersion(10);
+      await db.syncStateDao.setValor(SyncStateDao.kReparacionTumbas, '1');
+      final SyncRepository repo = _repoWith(db, (RequestOptions o) {
+        if (o.path.contains('/history')) {
+          return (200, <String, dynamic>{'ok': true});
+        }
+        final int since = int.parse('${o.queryParameters['since']}');
+        return (
+          200,
+          since == 10
+              ? <String, dynamic>{
+                  'has_more': true,
+                  'next_since': 20,
+                  'sync_version_actual': 30,
+                  'tombstones': <Map<String, dynamic>>[
+                    <String, dynamic>{
+                      'entidad': 'pista',
+                      'entidad_id': 7,
+                      'sync_version': 20,
+                    },
+                  ],
+                }
+              : <String, dynamic>{
+                  'has_more': false,
+                  'sync_version_actual': 30,
+                  'pistas': <Map<String, dynamic>>[
+                    <String, dynamic>{
+                      ..._pista(7, 'Otra vez'),
+                      'sync_version': 25,
+                    },
+                  ],
+                },
+        );
+      });
+
+      final SyncResult r = await repo.sync(_pc);
+      expect((await db.catalogDao.getPista(7))?.titulo, 'Otra vez');
+      expect(r.pistasBorradas, isEmpty);
+    },
+  );
+
+  test(
+    'la reparación única pide el catálogo entero una vez y solo propaga lo nuevo',
+    () async {
+      await db.syncStateDao.setUltimaSyncVersion(50);
+      final List<int> pedidos = <int>[];
+      final SyncRepository repo = _repoWith(db, (RequestOptions o) {
+        if (o.path.contains('/history')) {
+          return (200, <String, dynamic>{'ok': true});
+        }
+        pedidos.add(int.parse('${o.queryParameters['since']}'));
+        return (
+          200,
+          <String, dynamic>{
+            'has_more': false,
+            'sync_version_actual': 60,
+            'pistas': <Map<String, dynamic>>[
+              <String, dynamic>{..._pista(1, 'Antigua'), 'sync_version': 3},
+              <String, dynamic>{..._pista(2, 'Nueva'), 'sync_version': 55},
+            ],
+          },
+        );
+      });
+
+      final SyncResult r = await repo.sync(_pc);
+      expect(r.pistasDelta, <int>[2]);
+      await repo.sync(_pc);
+      expect(pedidos, <int>[0, 60]);
+      expect(
+        await db.syncStateDao.getValor(SyncStateDao.kReparacionTumbas),
+        '1',
+      );
     },
   );
 }

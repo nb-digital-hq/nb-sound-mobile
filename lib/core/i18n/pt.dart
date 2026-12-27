@@ -3,6 +3,8 @@
 // aquí, ninguna sobra y los marcadores {nombre} coinciden.
 
 const Map<String, String> pt = <String, String>{
+  'NB Sound en el PC': 'NB Sound no PC',
+  'Conectando con el PC…': 'Conectando ao PC…',
   'Pulsa atrás de nuevo para salir': 'Toque em voltar de novo para sair',
   'Buscando…': 'Procurando…',
   'NB Sound está al día.': 'O NB Sound está atualizado.',
@@ -46,6 +48,7 @@ const Map<String, String> pt = <String, String>{
   'Agudos': 'Agudos',
   'Voz': 'Voz',
   'Rock': 'Rock',
+  'Radio': 'Rádio',
   'Pop': 'Pop',
   'Electrónica': 'Eletrônica',
   'Personalizado': 'Personalizado',
@@ -273,6 +276,8 @@ const Map<String, String> pt = <String, String>{
   'No se pudo cargar la letra.': 'Não foi possível carregar a letra.',
   'Conéctate a tu PC para ver la letra de esta pista.':
       'Conecte-se ao seu PC para ver a letra desta faixa.',
+  'Sincroniza con tu PC para seguir la letra en esta sesión.':
+      'Sincronize com seu PC para acompanhar a letra nesta sessão.',
   '¡Lo sentimos! No encontramos la letra de esta canción.':
       'Desculpe, não encontramos a letra desta música.',
   'Descargas': 'Downloads',
@@ -319,8 +324,6 @@ const Map<String, String> pt = <String, String>{
   'Portada': 'Capa',
   'Letra': 'Letra',
   'Cola': 'Fila',
-  'REPRODUCIENDO DESDE': 'TOCANDO DE',
-  'Pausar': 'Pausar',
   'Esta pista no tiene karaoke.': 'Esta faixa não tem karaokê.',
   'EN COLA': 'NA FILA',
   'Borrar cola': 'Limpar fila',
@@ -446,8 +449,6 @@ const Map<String, String> pt = <String, String>{
   'pistas': 'faixas',
   'Inicio': 'Início',
   'Biblioteca': 'Biblioteca',
-  '{artist} · en tu PC': '{artist} · no seu PC',
-  'A la cola': 'Para a fila',
   'Negro Puro (OLED)': 'Preto Puro (OLED)',
   'Arcilla Nocturna': 'Argila Noturna',
   'Arcilla Cálida': 'Argila Quente',
@@ -613,4 +614,291 @@ const Map<String, String> pt = <String, String>{
   'karaoke {p0}': 'karaokê {p0}',
   'letras {p0}': 'letras {p0}',
   '{m} min': '{m} min',
+  'A continuación': 'A seguir',
+  'Abrir NB Hub': 'Abrir o NB Hub',
+  'Activa «Radio en vivo» para escucharla.':
+      'Ative “Rádio ao vivo” para ouvi-la.',
+  'Ahora la notificación de NB Sound es el mando de tu PC. NB Hub lo sabe y no la trata como música de este teléfono, así no hay dos mandos para lo mismo.':
+      'Agora a notificação do NB Sound é o controle do seu PC. O NB Hub sabe disso e não a trata como música deste telefone, então nunca há dois controles para a mesma coisa.',
+  'Al aire': 'No ar',
+  'Años {decada}': 'Anos {decada}',
+  'Aún no hay emisoras. Con 20 canciones de un mismo género, de una misma década o entre tus favoritas aparece una sola. También puedes convertir una playlist o un artista con 20 canciones o más.':
+      'Ainda não há estações. Com 20 músicas de um mesmo gênero, de uma mesma década ou entre as suas favoritas, uma aparece sozinha. Você também pode transformar uma playlist ou um artista com 20 músicas ou mais em estação.',
+  'Busca una emisora por nombre': 'Busque uma estação pelo nome',
+  'Buscar emisoras en Radio Browser': 'Buscar estações no Radio Browser',
+  'Buscar emisoras usa el directorio abierto Radio Browser y escuchar una emisora conecta con su servidor. Los dos están apagados de fábrica.':
+      'Buscar estações usa o diretório aberto Radio Browser e ouvir uma estação conecta ao servidor dela. Os dois vêm desligados.',
+  'Clásico': 'Clássico',
+  'Código QR': 'Código QR',
+  'Conservar {n}': 'Manter {n}',
+  'Continuidad': 'Continuidade',
+  'Convertir en emisora': 'Transformar em estação',
+  'Convertir en emisora: necesita {n} canciones':
+      'Transformar em estação: precisa de {n} músicas',
+  'Copia guardada': 'Cópia salva',
+  'Copia restaurada: {n} playlists nuevas':
+      'Cópia restaurada: {n} playlists novas',
+  'Copias automáticas': 'Cópias automáticas',
+  'Dejar la radio': 'Sair do rádio',
+  'Desplazamiento continuo y suave.': 'Rolagem contínua e suave.',
+  'Diaria': 'Diária',
+  'Directorio de radio': 'Diretório de rádio',
+  'Doble línea': 'Linha dupla',
+  'El tablero y la continuidad se comparten solo con NB Hub instalado aquí y firmado igual que NB Sound. NB Hub los lleva a tu PC cifrados por tu red local.':
+      'O painel e a continuidade são compartilhados apenas com o NB Hub instalado aqui e assinado como o NB Sound. O NB Hub os leva ao seu PC criptografados pela sua rede local.',
+  'El verso se oculta hasta que lo terminas de cantar.':
+      'O verso fica oculto até você terminar de cantá-lo.',
+  'Emisora creada en la radio': 'Estação criada na rádio',
+  'En vivo · AM/FM': 'Ao vivo · AM/FM',
+  'Énfasis': 'Ênfase',
+  'Escuchar las emisoras que eliges': 'Ouvir as estações que você escolher',
+  'Ese código vincula el teléfono con toda la suite y lo gestiona NB Hub. Instala NB Hub en este teléfono para usarlo.':
+      'Esse código vincula o telefone a toda a suíte e é gerenciado pelo NB Hub. Instale o NB Hub neste telefone para usá-lo.',
+  'Ese no es un enlace del Modo fiesta de tu red local.':
+      'Esse não é um link do Modo festa da sua rede local.',
+  'Esta emisora se quedó sin canciones.': 'Esta estação ficou sem músicas.',
+  'Están apagados de fábrica. Al buscar, el directorio recibe lo que escribes; al escuchar, la emisora ve la dirección IP de tu conexión. Nada más sale del teléfono.':
+      'Vêm desligados. Ao buscar, o diretório recebe o que você digita; ao ouvir, a estação vê o endereço IP da sua conexão. Nada mais sai do telefone.',
+  'Guardado': 'Salvo',
+  'Guardan lo que solo existe en este teléfono: tus playlists, la radio y tus preferencias. Tu biblioteca vuelve sola al sincronizar con el PC. NB Hub las cifra con tu Llave Soberana al llevarlas al PC.':
+      'Guardam o que só existe neste telefone: suas playlists, o rádio e suas preferências. Sua biblioteca volta sozinha ao sincronizar com o PC. O NB Hub as criptografa com sua Chave Soberana ao levá-las ao PC.',
+  'Guardar emisora': 'Salvar estação',
+  'Guardar en favoritas': 'Salvar nas favoritas',
+  'Guardar lo que suena': 'Salvar o que está tocando',
+  'Hacer una copia ahora': 'Fazer uma cópia agora',
+  'Instala NB Hub en este teléfono para vincularlo con toda la suite con un único código QR, ver el tablero y usar la continuidad con tu PC.':
+      'Instale o NB Hub neste telefone para vinculá-lo a toda a suíte com um único código QR, ver o painel e usar a continuidade com o seu PC.',
+  'Karaoke progresivo': 'Karaokê progressivo',
+  'La emisora no anuncia qué suena.':
+      'A estação não informa o que está tocando.',
+  'La letra por palabra, el análisis musical y el locutor usan los modelos de la carpeta única de la suite en tu PC. El teléfono no descarga modelos: recibe el resultado al sincronizar.':
+      'A letra por palavra, a análise musical e o locutor usam os modelos da pasta única da suíte no seu PC. O telefone não baixa modelos: recebe o resultado ao sincronizar.',
+  'La línea late con el ritmo de la canción.':
+      'A linha pulsa com o ritmo da música.',
+  'La línea que suena y la siguiente, para anticiparte.':
+      'A linha que está tocando e a seguinte, para você se antecipar.',
+  'La línea se pinta palabra por palabra.':
+      'A linha é pintada palavra por palavra.',
+  'La música suena en este teléfono. NB Hub puede mostrarla y controlarla desde tu PC.':
+      'A música está tocando neste telefone. O NB Hub pode mostrá-la e controlá-la a partir do seu PC.',
+  'La radio AM y FM llega por internet desde el directorio abierto Radio Browser, no por antena. Solo se muestran emisoras con conexión cifrada.':
+      'O rádio AM e FM chega pela internet a partir do diretório aberto Radio Browser, não por antena. Só aparecem estações com conexão criptografada.',
+  'La radio en vivo suena en este teléfono: elige «Este teléfono» como destino para escucharla.':
+      'O rádio ao vivo toca neste telefone: escolha “Este telefone” como destino para ouvi-lo.',
+  'La radio en vivo usa internet': 'O rádio ao vivo usa a internet',
+  'Lo que guardaste de la radio': 'O que você salvou do rádio',
+  'Mensual': 'Mensal',
+  'Modelos de IA': 'Modelos de IA',
+  'Modo de letra': 'Modo de letra',
+  'Modo fiesta': 'Modo festa',
+  'Módulos de esta versión': 'Módulos desta versão',
+  '{n} canciones': '{n} músicas',
+  'NB Hub, en este mismo teléfono': 'NB Hub, neste mesmo telefone',
+  'NB Hub está instalado. Un único código QR vincula este teléfono con toda la suite: escanéalo con NB Hub o con el lector de NB Sound, que te lleva a NB Hub.':
+      'O NB Hub está instalado. Um único código QR vincula este telefone a toda a suíte: leia-o com o NB Hub ou com o leitor do NB Sound, que leva você ao NB Hub.',
+  'NB Hub muestra lo que suena, la última copia y la radio en su tablero, y puede pausar, saltar o buscar. Solo NB Hub, firmado como NB Sound, puede leerlo.':
+      'O NB Hub mostra o que está tocando, a última cópia e o rádio no painel, e pode pausar, pular ou buscar. Só o NB Hub, assinado como o NB Sound, pode lê-lo.',
+  'Ninguno: NB Sound funciona por su cuenta.':
+      'Nenhum: o NB Sound funciona sozinho.',
+  'No hay emisoras con ese nombre que se puedan escuchar aquí.':
+      'Não há estações com esse nome que possam tocar aqui.',
+  'No se pudieron calcular las emisoras.':
+      'Não foi possível calcular as estações.',
+  'No se pudo consultar el directorio de radio. Revisa tu conexión a internet.':
+      'Não foi possível consultar o diretório de rádio. Verifique sua conexão com a internet.',
+  'No se pudo leer esa copia.': 'Não foi possível ler essa cópia.',
+  'Nunca': 'Nunca',
+  'Pulso': 'Pulso',
+  '¿Qué acaba de sonar?': 'O que acabou de tocar?',
+  'Quitar de favoritas': 'Remover das favoritas',
+  'Quitar de tus emisoras': 'Remover das suas estações',
+  'Quitar esta emisora': 'Remover esta estação',
+  'Radio en vivo': 'Rádio ao vivo',
+  'Radio en vivo, solo si la activas': 'Rádio ao vivo, só se você ativar',
+  'Restaurar': 'Restaurar',
+  'Resultados': 'Resultados',
+  'Semanal': 'Semanal',
+  'Sin letra (reto)': 'Sem letra (desafio)',
+  'Sintonizar': 'Sintonizar',
+  'Solo el verso que está sonando.': 'Só o verso que está tocando.',
+  'Solo la línea actual': 'Só a linha atual',
+  'Suena en este teléfono. Con la misma biblioteca, tu PC oye lo mismo a la misma hora.':
+      'Tocando neste telefone. Com a mesma biblioteca, seu PC ouve o mesmo na mesma hora.',
+  'Suena en tu PC, en el mismo segundo que calcula NB Sound allí.':
+      'Tocando no seu PC, no mesmo segundo que o NB Sound calcula lá.',
+  'Suite NB Digital': 'Suíte NB Digital',
+  'Tablero': 'Painel',
+  'Teleprompter': 'Teleprompter',
+  'Toda la letra, con la línea que suena resaltada.':
+      'Toda a letra, com a linha que está tocando em destaque.',
+  'Todavía no hay ninguna copia.': 'Ainda não há nenhuma cópia.',
+  'Tus emisoras': 'Suas estações',
+  'Tus emisoras en vivo': 'Suas estações ao vivo',
+  'Última copia: {fecha}': 'Última cópia: {fecha}',
+  'Volver al aire': 'Voltar ao ar',
+  'Compartir playlists con apps de la suite':
+      'Compartilhar playlists com apps da suíte',
+  'Con otras apps de la suite': 'Com outros apps da suíte',
+  'NB Books: instalada': 'NB Books: instalado',
+  'NB Books: no instalada': 'NB Books: não instalado',
+  'NB SelfCare: instalada': 'NB SelfCare: instalado',
+  'NB SelfCare: no instalada': 'NB SelfCare: não instalado',
+  'NB SelfCare puede poner una de tus playlists en una rutina o una pausa activa, y NB Books, música para leer. Solo ven el nombre de tus playlists y piden reproducirlas aquí.':
+      'O NB SelfCare pode colocar uma das suas playlists numa rotina ou pausa ativa, e o NB Books, música para ler. Eles só veem o nome das suas playlists e pedem para tocá-las aqui.',
+  'Bilingüe': 'Bilíngue',
+  'Calma': 'Calma',
+  'Debajo de cada línea, la traducción que pegaste en el PC o su romanización.':
+      'Embaixo de cada linha, a tradução que você colou no PC ou a sua romanização.',
+  'Emisora de tu PC con programación por horario: cambia según la hora del día y suena idéntica en los dos.':
+      'Estação do seu PC com programação por horário: muda conforme a hora do dia e soa idêntica nos dois.',
+  'Emisora de tu PC: suena idéntica en los dos, a la misma hora.':
+      'Estação do seu PC: soa idêntica nos dois, na mesma hora.',
+  'Energía': 'Energia',
+  'Redescubrimiento': 'Redescoberta',
+  'Sincroniza con NB Sound 1.1 o posterior en tu PC para recibir también las emisoras por energía, calma, redescubrimiento y por horario.':
+      'Sincronize com o NB Sound 1.1 ou posterior no seu PC para receber também as estações por energia, calma, redescoberta e por horário.',
+  // Ronda de interfaz 1.1.0: Radio y Fiesta en la barra, lenguajes de diseño.
+  'A ciegas': 'Às Cegas',
+  '¡Acertaste!': 'Acertou!',
+  'Adivina la canción antes que nadie y suma puntos.':
+      'Adivinhe a música antes de todos e marque pontos.',
+  'Aplausos': 'Aplausos',
+  'Apunta al código QR de la fiesta en tu PC':
+      'Aponte para o código QR da festa no seu PC',
+  '¡Apuntado! Mira la letra cuando te toque.':
+      'Inscrito! Veja a letra quando for sua vez.',
+  'Apúntate a cantar: elige una canción.':
+      'Inscreva-se para cantar: escolha uma música.',
+  'Apúntate a cantar, solo o en dúo, con tu color.':
+      'Inscreva-se para cantar, sozinho ou em dueto, com a sua cor.',
+  'Aún nadie ha puntuado.': 'Ninguém pontuou ainda.',
+  'Automática': 'Automática',
+  'Batalla de coros': 'Batalha de refrões',
+  'Busca en la música del PC y pídela, con dedicatoria si quieres.':
+      'Pesquise nas músicas do PC e peça, com dedicatória se quiser.',
+  'Busca la canción que quieres cantar…':
+      'Pesquise a música que você quer cantar…',
+  'Busca una canción y pídela. Si quieres, añade una dedicatoria: el locutor la leerá cuando suene.':
+      'Pesquise uma música e peça. Se quiser, adicione uma dedicatória: o locutor vai ler quando tocar.',
+  'Buscar canción o artista…': 'Pesquisar música ou artista…',
+  'Canción {n} de {t}': 'Música {n} de {t}',
+  'Cantando': 'Cantando',
+  'Cantar': 'Cantar',
+  'Cápsulas suaves y tarjetas agrupadas.':
+      'Cápsulas suaves e cartões agrupados.',
+  'Casi…': 'Quase…',
+  'Cómo funciona': 'Como funciona',
+  'Con quién cantas (opcional, para un dúo)':
+      'Com quem você canta (opcional, para um dueto)',
+  'Corazones': 'Corações',
+  'Cuadrícula grande': 'Grade grande',
+  'Cuando la fiesta se apaga, esta vista se cierra sola. No se guarda nada en el teléfono.':
+      'Quando a festa acaba, esta tela se fecha sozinha. Nada fica salvo no telefone.',
+  'Dedicatoria (opcional): la leerá el locutor':
+      'Dedicatória (opcional): o locutor vai ler',
+  'Dejar mi turno': 'Deixar minha vez',
+  'El anfitrión no ha empezado una partida.':
+      'O anfitrião não começou uma partida.',
+  'El ruido de una radio de verdad al girar el dial':
+      'O chiado de um rádio de verdade ao girar o dial',
+  'Elige la canción que quieres cantar. Cuando te toque, la letra se abre sola con tu color.':
+      'Escolha a música que você quer cantar. Quando for sua vez, a letra se abre sozinha com a sua cor.',
+  'Emisora anterior': 'Estação anterior',
+  'Emisora siguiente': 'Próxima estação',
+  'En la radio': 'Na rádio',
+  'En NB Sound de tu PC, enciende el Modo fiesta.':
+      'No NB Sound do seu PC, ative o Modo Festa.',
+  'En pausa': 'Em pausa',
+  'Esa fiesta ya terminó o el enlace caducó.':
+      'Essa festa já terminou ou o link expirou.',
+  'Escanea su código QR o pega su enlace. El teléfono tiene que estar en la misma red Wi-Fi.':
+      'Escaneie o código QR ou cole o link. O telefone precisa estar na mesma rede Wi-Fi.',
+  'Escanear QR': 'Escanear QR',
+  'Escribe tu nombre para apuntarte.': 'Escreva seu nome para se inscrever.',
+  'Espera unos segundos o a que se acepten tus peticiones.':
+      'Espere alguns segundos ou até que seus pedidos sejam aceitos.',
+  'Esta canción no tiene letra sincronizada.':
+      'Esta música não tem letra sincronizada.',
+  'Esta letra aún no tiene traducción. Tradúcela en NB Sound de tu PC y sincroniza.':
+      'Esta letra ainda não tem tradução. Traduza no NB Sound do seu PC e sincronize.',
+  'Estática entre emisoras': 'Estática entre estações',
+  'Fiesta': 'Festa',
+  'Fondo continuo, trazos rectos y barra de acento.':
+      'Fundo contínuo, traços retos e barra de destaque.',
+  'Fuego': 'Fogo',
+  'Gira la perilla o desliza la escala': 'Gire o botão ou deslize a escala',
+  'Invita a la fiesta': 'Convide para a festa',
+  'Invitar': 'Convidar',
+  'La fiesta terminó.': 'A festa terminou.',
+  'La letra sincronizada, pintada según quién canta.':
+      'A letra sincronizada, colorida conforme quem canta.',
+  'La línea que suena, enorme; el resto casi desaparece.':
+      'A linha que toca, enorme; o resto quase desaparece.',
+  'Lenguaje de diseño': 'Linguagem de design',
+  'Marcador': 'Placar',
+  'Mosaico de portadas': 'Mosaico de capas',
+  'Nadie se ha apuntado todavía.': 'Ninguém se inscreveu ainda.',
+  'Ninguna canción con karaoke preparado coincide. Pide al anfitrión que la prepare.':
+      'Nenhuma música com karaokê pronto corresponde. Peça ao anfitrião para prepará-la.',
+  'Nítido': 'Nítido',
+  'No es esa.': 'Não é essa.',
+  'No se pudo conectar con la fiesta. Comprueba que estás en la misma red Wi-Fi que el PC.':
+      'Não foi possível conectar à festa. Verifique se você está na mesma rede Wi-Fi que o PC.',
+  'No se pudo enviar. Inténtalo de nuevo.':
+      'Não foi possível enviar. Tente de novo.',
+  'Pedir': 'Pedir',
+  'Pega aquí el enlace de la fiesta': 'Cole aqui o link da festa',
+  'Pegar': 'Colar',
+  'Pendiente': 'Pendente',
+  'Petición enviada.': 'Pedido enviado.',
+  'Peticiones de la fiesta': 'Pedidos da festa',
+  'Pide canciones, canta en el karaoke con tu color, sigue la letra, juega A ciegas y reacciona a lo que suena.':
+      'Peça músicas, cante no karaokê com a sua cor, acompanhe a letra, jogue Às Cegas e reaja ao que está tocando.',
+  'Píldoras, lienzo flotante y superficies tonales.':
+      'Pílulas, tela flutuante e superfícies tonais.',
+  'Pon tu nombre': 'Digite seu nome',
+  'por': 'por',
+  'Probar': 'Tentar',
+  '¿Qué canción es?': 'Qual é a música?',
+  'Que lo escaneen con la cámara: entran desde el navegador o desde NB Sound, sin instalar nada más.':
+      'Peça para escanearem com a câmera: eles entram pelo navegador ou pelo NB Sound, sem instalar mais nada.',
+  'Qué puedes hacer': 'O que você pode fazer',
+  'Quitar la traducción': 'Ocultar a tradução',
+  'Risas': 'Risadas',
+  'Salir de la fiesta': 'Sair da festa',
+  'Señal': 'Sinal',
+  'Sigue escuchando': 'Continue ouvindo',
+  'Sin señal': 'Sem sinal',
+  'Sintonizador': 'Sintonizador',
+  'Sonando ahora': 'Tocando agora',
+  'Suave': 'Suave',
+  'Suena: {t}': 'Tocando: {t}',
+  'Tablero, continuidad y copias automáticas':
+      'Painel, continuidade e cópias automáticas',
+  '¡Te toca cantar!': 'Sua vez de cantar!',
+  'Te toca en el puesto {n}.': 'Você é o número {n} da fila.',
+  'Tonal': 'Tonal',
+  'Traducir': 'Traduzir',
+  'Tu nombre en la fiesta': 'Seu nome na festa',
+  'Tu nombre (para pedir, cantar y jugar)':
+      'Seu nome (para pedir, cantar e jogar)',
+  'Tu PC tiene una fiesta en marcha': 'Seu PC tem uma festa rolando',
+  'Turnos': 'Vezes',
+  'Tuya': 'Sua',
+  'Únete a una fiesta': 'Entre em uma festa',
+  'Unirme': 'Entrar',
+  'Ya tienes un turno en espera.': 'Você já tem uma vez esperando.',
+  'Al terminar la sesión': 'Ao terminar a sessão',
+  'Se pausará al terminar la sesión': 'Vai pausar ao terminar a sessão',
+  'Mezcla continua': 'Mixagem contínua',
+  'En directo': 'Ao vivo',
+  'DJ Privado': 'DJ Privado',
+  'DJ MashUps': 'DJ MashUps',
+  'En este teléfono': 'Neste celular',
+  'DESCONECTADO': 'DESCONECTADO',
+  'En tu PC': 'No seu PC',
+  'Pausar': 'Pausar',
+  'A la cola': 'Para a fila',
+  'Tu PC no está disponible. La música vuelve a este teléfono.':
+      'Seu PC não está disponível. A música volta para este telefone.',
 };

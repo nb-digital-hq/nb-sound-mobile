@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/di/providers.dart';
 import '../../../core/search/fuzzy.dart';
 import '../../../data/db/database.dart';
+import '../../../data/db/daos/sync_state_dao.dart';
 import 'library_providers.dart';
 import 'search_providers.dart';
 import '../../../core/i18n/i18n.dart';
@@ -83,6 +84,38 @@ enum OrdenPlaylists {
   };
 }
 
+// ── Preferencias de vista leídas al arrancar ────────────────────────────────
+
+/// Claves de vista, orden y sub-sección que `main()` lee antes de pintar.
+const List<String> kClavesVista = <String>[
+  'orden_albumes',
+  'orden_artistas',
+  'orden_pistas',
+  'orden_playlists',
+  'vista_albumes',
+  'vista_artistas',
+  'vista_pistas',
+  'vista_playlists',
+  SyncStateDao.kSubBiblioteca,
+];
+
+/// Los valores guardados de [kClavesVista], leídos en `main()`: así Biblioteca y
+/// Playlists se pintan ya con la vista elegida, sin mostrar antes la
+/// predeterminada y saltar a la guardada. Sin precarga (pruebas), se leen al
+/// vuelo.
+final Provider<Map<String, String?>?> preferenciasVistaProvider =
+    Provider<Map<String, String?>?>((Ref ref) => null);
+
+T? _valorGuardado<T extends Enum>(Ref ref, String clave, List<T> opciones) {
+  final String? v = ref.read(preferenciasVistaProvider)?[clave];
+  for (final T o in opciones) {
+    if (o.name == v) {
+      return o;
+    }
+  }
+  return null;
+}
+
 // ── Estado de orden persistido (uno por sección, independiente) ───────────────
 abstract class _OrdenNotifier<T extends Enum> extends Notifier<T> {
   String get clave;
@@ -91,8 +124,11 @@ abstract class _OrdenNotifier<T extends Enum> extends Notifier<T> {
 
   @override
   T build() {
-    _cargar();
-    return inicial;
+    if (ref.read(preferenciasVistaProvider) == null) {
+      _cargar();
+      return inicial;
+    }
+    return _valorGuardado(ref, clave, opciones) ?? inicial;
   }
 
   Future<void> _cargar() async {
@@ -170,13 +206,19 @@ ordenPlaylistsProvider =
 /// usuario lo elige (icono junto a los filtros) y se **persiste** por sección.
 enum LibraryViewMode {
   lista,
+  gridGrande,
+  gridMediana,
   gridPequena,
-  gridMediana;
+
+  /// Solo portadas, pegadas: para reconocer la música de un vistazo.
+  mosaico;
 
   String get etiqueta => switch (this) {
     LibraryViewMode.lista => tr('Lista'),
-    LibraryViewMode.gridPequena => tr('Cuadrícula pequeña'),
+    LibraryViewMode.gridGrande => tr('Cuadrícula grande'),
     LibraryViewMode.gridMediana => tr('Cuadrícula mediana'),
+    LibraryViewMode.gridPequena => tr('Cuadrícula pequeña'),
+    LibraryViewMode.mosaico => tr('Mosaico de portadas'),
   };
 }
 
@@ -186,8 +228,11 @@ abstract class _VistaNotifier extends Notifier<LibraryViewMode> {
 
   @override
   LibraryViewMode build() {
-    _cargar();
-    return inicial;
+    if (ref.read(preferenciasVistaProvider) == null) {
+      _cargar();
+      return inicial;
+    }
+    return _valorGuardado(ref, clave, LibraryViewMode.values) ?? inicial;
   }
 
   Future<void> _cargar() async {

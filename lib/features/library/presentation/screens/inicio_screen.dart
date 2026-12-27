@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../data/db/database.dart';
 import '../../../../shared/theme/nb_colors.dart';
+import '../../../../shared/theme/nb_estilo.dart';
+import '../../../../shared/theme/nb_tokens.dart';
 import '../../../../shared/theme/nb_theme.dart';
 import '../../../../shared/util/responsive.dart';
 import '../../../../shared/widgets/app_icons.dart';
@@ -13,6 +15,7 @@ import '../../../../shared/widgets/cover.dart';
 import '../../../../shared/widgets/scroll_persistido.dart';
 import '../../../../shared/widgets/section_head.dart';
 import '../../../../shared/widgets/top_bar.dart';
+import '../../../../shared/widgets/mini_player_bar.dart';
 import '../../../offline/application/image_resolver.dart';
 import '../../../player/application/playback.dart';
 import '../../../profile/application/profile_providers.dart';
@@ -83,6 +86,17 @@ class InicioScreen extends ConsumerWidget {
 
     // Cuántos ítems por carril/rejilla según el ancho (más en tablet/Chromebook).
     final int nRail = context.countFor(8);
+    // «Vuelve a tu música» no repite lo que ya enseña «Sigue escuchando»: lo
+    // que está en marcha o, sin nada en marcha, lo último que sonó.
+    final _EnMarcha enMarcha = ref.watch(_enMarchaProvider);
+    final int? enTarjeta = enMarcha.hay
+        ? enMarcha.id
+        : recientes.firstOrNull?.id;
+    final List<Pista> vuelve = recientes
+        .where((Pista p) => p.id != enTarjeta)
+        .take(nRail)
+        .toList();
+
     final int nFav = context.countFor(6);
     final int cols = context.gridCols;
     final int nExplora = cols * (context.isWide ? 3 : 2);
@@ -122,12 +136,10 @@ class InicioScreen extends ConsumerWidget {
             avatarInicial: inicial,
             avatarFoto: avatarFoto,
           ),
+          _SigueEscuchando(recientes: recientes),
           if (quick.isNotEmpty) _QuickPicks(items: quick),
-          if (recientes.isNotEmpty)
-            _TrackRail(
-              title: tr('Vuelve a tu música'),
-              pistas: recientes.take(nRail).toList(),
-            ),
+          if (vuelve.isNotEmpty)
+            _TrackRail(title: tr('Vuelve a tu música'), pistas: vuelve),
           if (masEscuchadas.isNotEmpty)
             _TrackRail(
               title: tr('Escuchas a menudo'),
@@ -198,14 +210,14 @@ class _TrackRail extends ConsumerWidget {
     final NbColors c = context.nb;
     final CoverResolver resolver = ref.watch(coverResolverProvider);
     final double s = context.cardScale;
-    final double w = 124 * s;
+    final double w = 144 * s;
     final int px = coverCachePx(context, w);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         _Pad(child: SectionHead(title: title)),
         SizedBox(
-          height: 176 * s,
+          height: 200 * s,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -225,7 +237,7 @@ class _TrackRail extends ConsumerWidget {
                       Cover(
                         image: resolver.imageFor(p.coverPath, cacheWidth: px),
                         size: w,
-                        radius: 14,
+                        radius: context.estilo.radioTarjeta,
                         kind: CoverKind.track,
                         coverSeed: p.id,
                       ),
@@ -279,14 +291,14 @@ class _AlbumRail extends StatelessWidget {
       children: <Widget>[
         _Pad(child: SectionHead(title: title)),
         SizedBox(
-          height: 198 * s,
+          height: 222 * s,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             itemCount: albums.length,
             separatorBuilder: (_, _) => const SizedBox(width: 14),
             itemBuilder: (BuildContext context, int i) => SizedBox(
-              width: 150 * s,
+              width: 168 * s,
               child: AlbumCard(album: albums[i]),
             ),
           ),
@@ -311,14 +323,14 @@ class _ArtistRail extends StatelessWidget {
       children: <Widget>[
         _Pad(child: SectionHead(title: title)),
         SizedBox(
-          height: 168 * s,
+          height: 184 * s,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 18),
             itemCount: artistas.length,
             separatorBuilder: (_, _) => const SizedBox(width: 14),
             itemBuilder: (BuildContext context, int i) =>
-                ArtistCircle(artista: artistas[i], size: 104 * s),
+                ArtistCircle(artista: artistas[i], size: 120 * s),
           ),
         ),
         const SizedBox(height: 8),
@@ -369,12 +381,12 @@ class _PlaylistRail extends StatelessWidget {
     final List<Widget> tarjetas = <Widget>[
       for (final PlaylistLocal pl in locales)
         SizedBox(
-          width: 150 * s,
+          width: 168 * s,
           child: LocalPlaylistCard(playlist: pl),
         ),
       for (final Playlist pl in guardadas)
         SizedBox(
-          width: 150 * s,
+          width: 168 * s,
           child: PlaylistCard(playlist: pl),
         ),
     ];
@@ -386,7 +398,7 @@ class _PlaylistRail extends StatelessWidget {
       children: <Widget>[
         _Pad(child: SectionHead(title: title)),
         SizedBox(
-          height: 210 * s,
+          height: 230 * s,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -397,6 +409,194 @@ class _PlaylistRail extends StatelessWidget {
         ),
         const SizedBox(height: 8),
       ],
+    );
+  }
+}
+
+/// Lo que muestra la tarjeta «Sigue escuchando»: lo que hay en marcha (en el
+/// teléfono o en el PC) sin la posición, que cambia varias veces por segundo.
+typedef _EnMarcha = ({
+  bool hay,
+  bool suena,
+  String titulo,
+  String artista,
+  String? portada,
+  int? id,
+  String donde,
+  IconData icono,
+});
+
+final Provider<_EnMarcha> _enMarchaProvider = Provider<_EnMarcha>((Ref ref) {
+  final NowPlaying np = ref.watch(nowPlayingProvider);
+  return (
+    hay: np.hasTrack,
+    suena: np.playing,
+    titulo: np.title,
+    artista: np.artist,
+    portada: np.coverPath,
+    id: np.pistaId,
+    donde: etiquetaDeLoQueSuena(np),
+    icono: np.isRemote ? AppIcons.laptop : AppIcons.phone,
+  );
+});
+
+/// Lo primero del Inicio. Con algo en marcha (sonando o en pausa, aquí o en el
+/// PC) lo retoma donde iba, en su modo; si no hay nada, arranca lo último que
+/// sonó. Su fondo toma el acento sin texto encima de la imagen, así se lee
+/// bien en cualquier tema.
+class _SigueEscuchando extends ConsumerWidget {
+  const _SigueEscuchando({required this.recientes});
+  final List<Pista> recientes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final NbColors c = context.nb;
+    final NbEstilo e = context.estilo;
+    final _EnMarcha m = ref.watch(_enMarchaProvider);
+    if (!m.hay && recientes.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final Pista? p = m.hay ? null : recientes.first;
+    final String titulo = p?.titulo ?? m.titulo;
+    final String artista = p == null
+        ? m.artista
+        : artistaVisible(p.artistaNombre);
+    final CoverResolver resolver = ref.watch(coverResolverProvider);
+    final double lado = 112 * context.cardScale;
+    // Con algo en marcha: el botón continúa o pausa (la radio vuelve al
+    // directo) y la tarjeta abre el reproductor. Sin nada: suena lo último.
+    void boton() => m.hay
+        ? ref.read(playbackActionsProvider).togglePlay()
+        : ref.read(playbackActionsProvider).reproducirColeccion(recientes, 0);
+    void tocar() => m.hay ? context.push('/player') : boton();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        NbSpace.gutter,
+        NbSpace.xs,
+        NbSpace.gutter,
+        NbSpace.m,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: e
+              .tarjeta(c)
+              .copyWith(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    Color.alphaBlend(c.accent.withValues(alpha: 0.22), c.bg2),
+                    c.bg2,
+                  ],
+                ),
+              ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(e.radioTarjeta),
+            onTap: tocar,
+            child: Padding(
+              padding: const EdgeInsets.all(NbSpace.m),
+              child: Row(
+                children: <Widget>[
+                  Cover(
+                    image: resolver.imageFor(
+                      p?.coverPath ?? m.portada,
+                      cacheWidth: coverCachePx(context, lado),
+                    ),
+                    size: lado,
+                    radius: e.radioFila,
+                    kind: CoverKind.track,
+                    coverSeed: p?.id ?? m.id ?? titulo,
+                  ),
+                  const SizedBox(width: NbSpace.l),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          (m.suena
+                                  ? tr('Sonando ahora')
+                                  : tr('Sigue escuchando'))
+                              .toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: NbFonts.ui,
+                            fontSize: 11 * context.uiScale,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2,
+                            color: c.accent,
+                          ),
+                        ),
+                        const SizedBox(height: NbSpace.xs),
+                        Text(
+                          titulo,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: NbFonts.display,
+                            fontSize: 20 * context.uiScale,
+                            height: 1.15,
+                            fontWeight: FontWeight.w800,
+                            color: c.text,
+                          ),
+                        ),
+                        const SizedBox(height: NbSpace.xxs),
+                        Text(
+                          artista,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: NbFonts.ui,
+                            fontSize: 13 * context.uiScale,
+                            fontWeight: FontWeight.w500,
+                            color: c.text2,
+                          ),
+                        ),
+                        // Qué es y dónde suena («Radio · En tu PC»).
+                        if (m.hay) ...<Widget>[
+                          const SizedBox(height: NbSpace.xs),
+                          Row(
+                            children: <Widget>[
+                              Icon(m.icono, size: 13, color: c.text3),
+                              const SizedBox(width: NbSpace.xs),
+                              Expanded(
+                                child: Text(
+                                  m.donde,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: NbFonts.ui,
+                                    fontSize: 11.5 * context.uiScale,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.text3,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: NbSpace.s),
+                  IconButton.filled(
+                    tooltip: m.suena ? tr('Pausar') : tr('Reproducir'),
+                    onPressed: boton,
+                    style: IconButton.styleFrom(
+                      backgroundColor: c.accent,
+                      foregroundColor: c.ink,
+                      minimumSize: const Size.square(52),
+                    ),
+                    icon: Icon(
+                      m.suena ? AppIcons.pause : AppIcons.play,
+                      size: 28,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -432,7 +632,7 @@ class _QuickPicks extends StatelessWidget {
   final List<_QuickItem> items;
 
   /// Alto fijo de cada tarjeta (== lado de su miniatura, que va a sangre).
-  static const double _alto = 56;
+  static const double _alto = 64;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +646,7 @@ class _QuickPicks extends StatelessWidget {
       Bp.expanded => 4,
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
       child: GridView.builder(
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: cols,
@@ -514,7 +714,7 @@ class _QuickTile extends ConsumerWidget {
 
     return Material(
       color: c.bg2,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(context.estilo.radioFila),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: item.onTap,

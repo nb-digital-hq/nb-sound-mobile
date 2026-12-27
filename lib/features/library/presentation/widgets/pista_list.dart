@@ -18,7 +18,10 @@ import '../../../offline/application/image_resolver.dart';
 import '../../../offline/presentation/download_actions.dart';
 import '../../../player/application/playback.dart';
 import '../../../player/application/player_controller.dart';
+import '../../../player/application/actuacion.dart';
 import '../../../player/application/sleep_timer.dart';
+import '../../../player/domain/modo_reproduccion.dart';
+import '../../../radio/domain/vivo.dart';
 import '../../../remote_control/application/remote_controller.dart';
 import '../../../remote_control/presentation/destination_sheet.dart';
 import '../../application/library_providers.dart';
@@ -264,6 +267,9 @@ Future<void> mostrarMenuPista(
       ref.read(playbackTargetProvider) == PlaybackTarget.remote &&
       ref.read(remoteControllerProvider).conectado &&
       !local;
+  // Una emisora en vivo o una actuación del DJ Privado no son canciones del
+  // catálogo: no se marcan, ni se guardan, ni se descargan desde aquí.
+  final bool cancion = !esIdVivo(pista.id) && !esActuacion(pista.id);
   return mostrarHojaMenu<void>(
     context,
     builder: (BuildContext sheetContext) {
@@ -290,28 +296,11 @@ Future<void> mostrarMenuPista(
               ],
             ),
           ),
-          ListTile(
-            leading: Icon(AppIcons.play, color: c.text),
-            title: Text(
-              tr('Reproducir'),
-              style: TextStyle(
-                fontFamily: NbFonts.ui,
-                fontWeight: FontWeight.w600,
-                color: c.text,
-              ),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              ref.read(playbackActionsProvider).reproducirPistaUnica(pista);
-            },
-          ),
-          // Cola local (en remoto, la cola es del PC: ver "Añadir a la cola del
-          // PC" más abajo).
-          if (!enPc) ...<Widget>[
+          if (cancion) ...<Widget>[
             ListTile(
-              leading: Icon(AppIcons.next, color: c.text),
+              leading: Icon(AppIcons.play, color: c.text),
               title: Text(
-                tr('Reproducir a continuación'),
+                tr('Reproducir'),
                 style: TextStyle(
                   fontFamily: NbFonts.ui,
                   fontWeight: FontWeight.w600,
@@ -320,110 +309,54 @@ Future<void> mostrarMenuPista(
               ),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                ref
-                    .read(playerControllerProvider.notifier)
-                    .reproducirACont(pista);
-                avisar(context, tr('Se reproducirá a continuación'));
+                ref.read(playbackActionsProvider).reproducirPistaUnica(pista);
               },
             ),
-            ListTile(
-              leading: Icon(AppIcons.queue, color: c.text),
-              title: Text(
-                tr('Añadir a la cola'),
-                style: TextStyle(
-                  fontFamily: NbFonts.ui,
-                  fontWeight: FontWeight.w600,
-                  color: c.text,
+            // Cola local (en remoto, la cola es del PC: ver "Añadir a la cola del
+            // PC" más abajo).
+            if (!enPc) ...<Widget>[
+              ListTile(
+                leading: Icon(AppIcons.next, color: c.text),
+                title: Text(
+                  tr('Reproducir a continuación'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
                 ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  ref
+                      .read(playerControllerProvider.notifier)
+                      .reproducirACont(pista);
+                  avisar(context, tr('Se reproducirá a continuación'));
+                },
               ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                ref.read(playerControllerProvider.notifier).addToQueue(pista);
-                avisar(context, tr('Añadida a la cola'));
-              },
-            ),
-          ],
-          ListTile(
-            leading: Icon(
-              esFav ? AppIcons.heartFilled : AppIcons.heart,
-              color: esFav ? c.accent : c.text,
-            ),
-            title: Text(
-              esFav ? tr('Quitar de favoritos') : tr('Añadir a favoritos'),
-              style: TextStyle(
-                fontFamily: NbFonts.ui,
-                fontWeight: FontWeight.w600,
-                color: c.text,
-              ),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              ref.read(favoritesDaoProvider).setFavorita(pista.id, !esFav);
-              avisar(
-                context,
-                esFav
-                    ? tr('Quitada de Tus me gusta')
-                    : tr('Añadida a Tus me gusta'),
-              );
-            },
-          ),
-          ListTile(
-            leading: Icon(AppIcons.plus, color: c.text),
-            title: Text(
-              tr('Añadir a playlist'),
-              style: TextStyle(
-                fontFamily: NbFonts.ui,
-                fontWeight: FontWeight.w600,
-                color: c.text,
-              ),
-            ),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              anadirAPlaylist(context, ref, pista.id);
-            },
-          ),
-          if (pista.albumId != null)
-            ListTile(
-              leading: Icon(AppIcons.disc, color: c.text),
-              title: Text(
-                tr('Ir al álbum'),
-                style: TextStyle(
-                  fontFamily: NbFonts.ui,
-                  fontWeight: FontWeight.w600,
-                  color: c.text,
+              ListTile(
+                leading: Icon(AppIcons.queue, color: c.text),
+                title: Text(
+                  tr('Añadir a la cola'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
                 ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  ref.read(playerControllerProvider.notifier).addToQueue(pista);
+                  avisar(context, tr('Añadida a la cola'));
+                },
               ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                context.push('/album/${pista.albumId}');
-              },
-            ),
-          if (pista.artistaId != null)
-            ListTile(
-              leading: Icon(AppIcons.user, color: c.text),
-              title: Text(
-                tr('Ir al artista'),
-                style: TextStyle(
-                  fontFamily: NbFonts.ui,
-                  fontWeight: FontWeight.w600,
-                  color: c.text,
-                ),
-              ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                context.push('/artist/${pista.artistaId}');
-              },
-            ),
-          // La descarga es bajar la pista del PC para tenerla offline; una
-          // pista local ya vive en el dispositivo, así que no se ofrece.
-          if (!local)
+            ],
             ListTile(
               leading: Icon(
-                descargada ? AppIcons.downloadDone : AppIcons.download,
-                color: descargada ? c.accent : c.text,
+                esFav ? AppIcons.heartFilled : AppIcons.heart,
+                color: esFav ? c.accent : c.text,
               ),
               title: Text(
-                descargada ? tr('Quitar descarga') : tr('Descargar'),
+                esFav ? tr('Quitar de favoritos') : tr('Añadir a favoritos'),
                 style: TextStyle(
                   fontFamily: NbFonts.ui,
                   fontWeight: FontWeight.w600,
@@ -432,24 +365,19 @@ Future<void> mostrarMenuPista(
               ),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                final DownloadQueueController q = ref.read(
-                  downloadQueueProvider.notifier,
+                ref.read(favoritesDaoProvider).setFavorita(pista.id, !esFav);
+                avisar(
+                  context,
+                  esFav
+                      ? tr('Quitada de Tus me gusta')
+                      : tr('Añadida a Tus me gusta'),
                 );
-                if (descargada) {
-                  q.eliminar(pista.id);
-                  avisar(context, tr('Descarga eliminada'));
-                } else {
-                  // Avisa si no hay PC emparejado / sin conexión, en vez de
-                  // encolar en silencio algo que no se descargará.
-                  encolarConAviso(context, ref, () => q.encolarPista(pista.id));
-                }
               },
             ),
-          if (enPc) ...<Widget>[
             ListTile(
-              leading: Icon(AppIcons.cast, color: c.accent),
+              leading: Icon(AppIcons.plus, color: c.text),
               title: Text(
-                tr('Reproducir en el PC'),
+                tr('Añadir a playlist'),
                 style: TextStyle(
                   fontFamily: NbFonts.ui,
                   fontWeight: FontWeight.w600,
@@ -458,30 +386,114 @@ Future<void> mostrarMenuPista(
               ),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                ref
-                    .read(remoteControllerProvider.notifier)
-                    .reproducirPista(pista.id);
-                avisar(context, tr('Reproduciendo en tu PC'));
+                anadirAPlaylist(context, ref, pista.id);
               },
             ),
-            ListTile(
-              leading: Icon(AppIcons.plus, color: c.accent),
-              title: Text(
-                tr('Añadir a la cola del PC'),
-                style: TextStyle(
-                  fontFamily: NbFonts.ui,
-                  fontWeight: FontWeight.w600,
-                  color: c.text,
+            if (pista.albumId != null)
+              ListTile(
+                leading: Icon(AppIcons.disc, color: c.text),
+                title: Text(
+                  tr('Ir al álbum'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
                 ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  context.push('/album/${pista.albumId}');
+                },
               ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                ref
-                    .read(remoteControllerProvider.notifier)
-                    .encolarPista(pista.id);
-                avisar(context, tr('Añadida a la cola del PC'));
-              },
-            ),
+            if (pista.artistaId != null)
+              ListTile(
+                leading: Icon(AppIcons.user, color: c.text),
+                title: Text(
+                  tr('Ir al artista'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  context.push('/artist/${pista.artistaId}');
+                },
+              ),
+            // La descarga es bajar la pista del PC para tenerla offline; una
+            // pista local ya vive en el dispositivo, así que no se ofrece.
+            if (!local)
+              ListTile(
+                leading: Icon(
+                  descargada ? AppIcons.downloadDone : AppIcons.download,
+                  color: descargada ? c.accent : c.text,
+                ),
+                title: Text(
+                  descargada ? tr('Quitar descarga') : tr('Descargar'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  final DownloadQueueController q = ref.read(
+                    downloadQueueProvider.notifier,
+                  );
+                  if (descargada) {
+                    q.eliminar(pista.id);
+                    avisar(context, tr('Descarga eliminada'));
+                  } else {
+                    // Avisa si no hay PC emparejado / sin conexión, en vez de
+                    // encolar en silencio algo que no se descargará.
+                    encolarConAviso(
+                      context,
+                      ref,
+                      () => q.encolarPista(pista.id),
+                    );
+                  }
+                },
+              ),
+            if (enPc) ...<Widget>[
+              ListTile(
+                leading: Icon(AppIcons.cast, color: c.accent),
+                title: Text(
+                  tr('Reproducir en el PC'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  ref
+                      .read(remoteControllerProvider.notifier)
+                      .reproducirPista(pista.id);
+                  avisar(context, tr('Reproduciendo en tu PC'));
+                },
+              ),
+              ListTile(
+                leading: Icon(AppIcons.plus, color: c.accent),
+                title: Text(
+                  tr('Añadir a la cola del PC'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  ref
+                      .read(remoteControllerProvider.notifier)
+                      .encolarPista(pista.id);
+                  avisar(context, tr('Añadida a la cola del PC'));
+                },
+              ),
+            ],
           ],
           if (ajustesReproductor) ...<Widget>[
             ListTile(
@@ -499,21 +511,22 @@ Future<void> mostrarMenuPista(
                 mostrarSelectorDestino(context, ref);
               },
             ),
-            ListTile(
-              leading: Icon(AppIcons.sliders, color: c.text),
-              title: Text(
-                tr('Velocidad'),
-                style: TextStyle(
-                  fontFamily: NbFonts.ui,
-                  fontWeight: FontWeight.w600,
-                  color: c.text,
+            if (!esIdVivo(pista.id))
+              ListTile(
+                leading: Icon(AppIcons.sliders, color: c.text),
+                title: Text(
+                  tr('Velocidad'),
+                  style: TextStyle(
+                    fontFamily: NbFonts.ui,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
                 ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _mostrarVelocidad(context, ref);
+                },
               ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _mostrarVelocidad(context, ref);
-              },
-            ),
             ListTile(
               leading: Icon(AppIcons.clock, color: c.text),
               title: Text(
@@ -697,6 +710,14 @@ void _mostrarTemporizador(BuildContext context, WidgetRef ref) {
         builder: (BuildContext ctx, WidgetRef r, _) {
           final SleepTimerState? activo = r.watch(sleepTimerProvider);
           final Duration? resta = activo?.restante(DateTime.now());
+          // Como en el PC, cada modo ofrece lo suyo: un flujo en vivo no tiene
+          // final y una actuación del DJ termina con la sesión.
+          final ModoReproduccion modo = r.read(nowPlayingProvider).modo;
+          final String? alTerminar = switch (modo) {
+            ModoReproduccion.vivo || ModoReproduccion.ciego => null,
+            ModoReproduccion.dj => tr('Al terminar la sesión'),
+            _ => tr('Al terminar la canción'),
+          };
           Widget opcion({
             required String label,
             required bool marcado,
@@ -728,7 +749,9 @@ void _mostrarTemporizador(BuildContext context, WidgetRef ref) {
                 activo == null
                     ? tr('Temporizador de apagado')
                     : activo.finPista
-                    ? tr('Se pausará al terminar la canción')
+                    ? (modo == ModoReproduccion.dj
+                          ? tr('Se pausará al terminar la sesión')
+                          : tr('Se pausará al terminar la canción'))
                     : tr('Se pausará en {p0}', {
                         'p0': _minutosRestantes(resta!),
                       }),
@@ -742,14 +765,20 @@ void _mostrarTemporizador(BuildContext context, WidgetRef ref) {
                     avisar(context, tr('Se pausará en {m} minutos', {'m': m}));
                   },
                 ),
-              opcion(
-                label: tr('Al terminar la canción'),
-                marcado: activo?.finPista ?? false,
-                onTap: () {
-                  r.read(sleepTimerProvider.notifier).activarFinDePista();
-                  avisar(context, tr('Se pausará al terminar la canción'));
-                },
-              ),
+              if (alTerminar != null)
+                opcion(
+                  label: alTerminar,
+                  marcado: activo?.finPista ?? false,
+                  onTap: () {
+                    r.read(sleepTimerProvider.notifier).activarFinDePista();
+                    avisar(
+                      context,
+                      modo == ModoReproduccion.dj
+                          ? tr('Se pausará al terminar la sesión')
+                          : tr('Se pausará al terminar la canción'),
+                    );
+                  },
+                ),
               if (activo != null)
                 ListTile(
                   dense: true,

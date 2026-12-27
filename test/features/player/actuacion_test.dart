@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nb_sound_mobile/data/db/database.dart';
+import 'package:nb_sound_mobile/features/lyrics/data/lyrics_models.dart';
 import 'package:nb_sound_mobile/features/player/application/actuacion.dart';
 
 const List<CapituloDj> _caps = <CapituloDj>[
@@ -45,6 +46,62 @@ void main() {
       saltoDeCapitulo(_caps, const Duration(seconds: 201), -1),
       Duration.zero,
     );
+  });
+
+  test('la letra de cada canción se sigue en el reloj de la actuación', () {
+    const CapituloDj c = CapituloDj(
+      pistaId: 2,
+      posicion: 1,
+      inicio: Duration(seconds: 180),
+      manda: Duration(seconds: 200),
+      mapa: <({Duration audio, Duration cancion})>[
+        (audio: Duration(seconds: 200), cancion: Duration(seconds: 30)),
+        // Diez segundos de audio son once de canción: aún va más rápida.
+        (audio: Duration(seconds: 210), cancion: Duration(seconds: 41)),
+      ],
+    );
+    expect(
+      c.enActuacion(const Duration(seconds: 30)),
+      const Duration(seconds: 200),
+    );
+    expect(
+      c.enActuacion(const Duration(milliseconds: 35500)),
+      const Duration(seconds: 205),
+    );
+    expect(
+      c.enActuacion(const Duration(seconds: 61)),
+      const Duration(seconds: 230),
+    );
+    expect(
+      c.enActuacion(const Duration(seconds: 25)),
+      const Duration(seconds: 195),
+    );
+    // Lo anotado llega intacto desde lo guardado.
+    final List<CapituloDj> leidos = capitulosDe(
+      playlistDj(id: 1, capitulos: <CapituloDj>[c]),
+    );
+    expect(leidos.single.mapa, c.mapa);
+
+    const Lyrics l = Lyrics(
+      synced: <LyricsLine>[LyricsLine(Duration(seconds: 30), 'uno dos', 'one')],
+      palabras: <List<PalabraTiempo>>[
+        <PalabraTiempo>[
+          PalabraTiempo('uno', Duration(seconds: 30), null, 0),
+          PalabraTiempo('dos', null, Duration(seconds: 41), 4),
+        ],
+      ],
+      fines: <Duration?>[Duration(seconds: 41)],
+    );
+    final Lyrics en = l.conReloj(c.enActuacion);
+    expect(en.synced.single.time, const Duration(seconds: 200));
+    expect(en.synced.single.segunda, 'one');
+    expect(en.palabras!.single.first.inicio, const Duration(seconds: 200));
+    expect(en.palabras!.single.last.inicio, isNull);
+    expect(en.palabras!.single.last.fin, const Duration(seconds: 210));
+    expect(en.palabras!.single.last.mascara, 4);
+    expect(en.fines.single, const Duration(seconds: 210));
+    expect(en.activeIndex(const Duration(seconds: 199)), -1);
+    expect(en.activeIndex(const Duration(seconds: 201)), 0);
   });
 
   test('una actuación es una pista que no es del catálogo ni local', () {

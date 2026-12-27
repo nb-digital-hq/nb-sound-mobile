@@ -61,14 +61,25 @@ class CatalogDao extends DatabaseAccessor<AppDatabase> with _$CatalogDaoMixin {
           ]))
           .watch();
 
-  Future<Album?> getAlbum(int id) =>
-      (select(albums)..where((t) => t.id.equals(id))).getSingleOrNull();
-
-  Future<Artista?> getArtista(int id) =>
-      (select(artistas)..where((t) => t.id.equals(id))).getSingleOrNull();
-
   Future<Playlist?> getPlaylist(int id) =>
       (select(playlists)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  /// Las fichas abiertas siguen la base: una sincronización las cambia en vivo.
+  Stream<Album?> watchAlbum(int id) =>
+      (select(albums)..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  Stream<Artista?> watchArtista(int id) =>
+      (select(artistas)..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  Stream<Playlist?> watchPlaylist(int id) =>
+      (select(playlists)..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  /// La playlist que el PC creó para su sesión del DJ [sesion] (una como mucho).
+  Future<Playlist?> getPlaylistDeSesionDj(int sesion) =>
+      (select(playlists)
+            ..where((t) => t.djSesionId.equals(sesion))
+            ..limit(1))
+          .getSingleOrNull();
 
   Future<Pista?> getPista(int id) =>
       (select(pistas)..where((t) => t.id.equals(id))).getSingleOrNull();

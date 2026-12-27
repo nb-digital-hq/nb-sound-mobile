@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/nb_colors.dart';
+import '../theme/nb_estilo.dart';
 import '../theme/nb_theme.dart';
+import '../theme/nb_tokens.dart';
 import 'app_icons.dart';
 import 'cover.dart';
 
@@ -21,7 +23,22 @@ class MiniPlayer extends StatelessWidget {
     this.onPrev,
     this.onNext,
     this.onCast,
+    this.etiqueta,
+    this.etiquetaSemantica,
+    this.iconoEtiqueta,
+    this.mostrarProgreso = true,
   });
+
+  /// Qué suena y dónde («Radio · 98.5 · Rock · En tu PC»), sobre el título.
+  final String? etiqueta;
+
+  /// Lo que oye el lector de pantalla en lugar de [etiqueta], que no ve el
+  /// icono que la acompaña.
+  final String? etiquetaSemantica;
+  final IconData? iconoEtiqueta;
+
+  /// Un flujo en vivo no tiene progreso que enseñar.
+  final bool mostrarProgreso;
 
   final String title;
   final String subtitle;
@@ -62,11 +79,11 @@ class MiniPlayer extends StatelessWidget {
         }
       },
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(context.estilo.radioFila),
         child: Container(
           decoration: BoxDecoration(
             color: c.bg2,
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(context.estilo.radioFila),
             border: Border.all(color: c.line2),
             boxShadow: const <BoxShadow>[
               BoxShadow(
@@ -103,6 +120,34 @@ class MiniPlayer extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
+                              if (etiqueta != null)
+                                Row(
+                                  children: <Widget>[
+                                    if (iconoEtiqueta != null) ...<Widget>[
+                                      Icon(
+                                        iconoEtiqueta,
+                                        size: 12,
+                                        color: c.accent,
+                                      ),
+                                      const SizedBox(width: NbSpace.xs),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        etiqueta!,
+                                        semanticsLabel: etiquetaSemantica,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: NbFonts.ui,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.3,
+                                          color: c.accent,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               Text(
                                 title,
                                 maxLines: 1,
@@ -137,36 +182,42 @@ class MiniPlayer extends StatelessWidget {
                             color: c.text2,
                             onPressed: onCast,
                           ),
-                        _MiniControl(
-                          icon: AppIcons.prev,
-                          size: 18,
-                          color: c.text2,
-                          onPressed: onPrev,
-                        ),
+                        if (onPrev != null)
+                          _MiniControl(
+                            icon: AppIcons.prev,
+                            size: 18,
+                            color: c.text2,
+                            onPressed: onPrev,
+                          ),
                         _MiniControl(
                           icon: playing ? AppIcons.pause : AppIcons.play,
                           size: 20,
                           color: c.text,
                           onPressed: onToggle,
                         ),
-                        _MiniControl(
-                          icon: AppIcons.next,
-                          size: 18,
-                          color: c.text2,
-                          onPressed: onNext,
-                        ),
+                        if (onNext != null)
+                          _MiniControl(
+                            icon: AppIcons.next,
+                            size: 18,
+                            color: c.text2,
+                            onPressed: onNext,
+                          ),
                       ],
                     ),
                   ),
                   SizedBox(
                     height: 2.5,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: progress.clamp(0.0, 1.0),
-                        child: Container(color: c.accent),
-                      ),
-                    ),
+                    // Sin progreso (en vivo) queda el hueco: la barra no
+                    // cambia de alto al pasar de un modo a otro.
+                    child: !mostrarProgreso
+                        ? null
+                        : Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: progress.clamp(0.0, 1.0),
+                              child: Container(color: c.accent),
+                            ),
+                          ),
                   ),
                 ],
               ),

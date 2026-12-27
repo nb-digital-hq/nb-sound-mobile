@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import '../../../shared/theme/nb_estilo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/providers.dart';
@@ -14,6 +15,9 @@ import '../../lyrics/presentation/letra_view.dart';
 import '../../offline/application/image_resolver.dart';
 import '../application/remote_controller.dart';
 import '../data/remote_dtos.dart';
+import '../../player/application/playback.dart';
+import '../../player/domain/modo_reproduccion.dart';
+import '../../../shared/theme/nb_tokens.dart';
 import 'destination_sheet.dart';
 import '../../../core/i18n/i18n.dart';
 
@@ -30,6 +34,9 @@ class RemotePlayerView extends ConsumerWidget {
     // En sesión de DJ Privado el PC tiene el control global: el móvil solo informa,
     // los comandos quedan bloqueados hasta que la sesión termine.
     final bool dj = s.estado.djActivo;
+    // Qué suena en el PC: cada modo enseña solo lo que admite, como su barra.
+    final NowPlaying np = ref.watch(nowPlayingProvider);
+    final ControlesModo ctl = np.controles;
     final ImageProvider? cover = ref
         .watch(coverResolverProvider)
         .imageFor(p?.coverUrl, cacheWidth: coverCachePx(context, 300));
@@ -41,8 +48,8 @@ class RemotePlayerView extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 22),
           child: Column(
             children: <Widget>[
-              _header(context, ref, c, s),
-              if (dj) _djBanner(c),
+              _header(context, ref, c, s, np),
+              if (dj) _djBanner(context, c),
               const Spacer(),
               Cover(
                 image: cover,
@@ -51,7 +58,15 @@ class RemotePlayerView extends ConsumerWidget {
                 gapless: false,
                 overlay: cover == null
                     ? Center(
-                        child: Icon(AppIcons.cast, size: 64, color: c.text3),
+                        // Sin portada (en vivo, a ciegas), el icono de lo
+                        // que suena.
+                        child: Icon(
+                          np.modo == ModoReproduccion.normal
+                              ? AppIcons.cast
+                              : np.modo.icono,
+                          size: 64,
+                          color: c.text3,
+                        ),
                       )
                     : null,
               ),
@@ -64,8 +79,8 @@ class RemotePlayerView extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Text(
-                          p?.titulo.isNotEmpty == true
-                              ? p!.titulo
+                          np.title.isNotEmpty
+                              ? np.title
                               : tr('Nada sonando en el PC'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -78,7 +93,7 @@ class RemotePlayerView extends ConsumerWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          p?.artista ?? '',
+                          np.artist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -93,7 +108,10 @@ class RemotePlayerView extends ConsumerWidget {
                   ),
                   // Me gusta de la pista del PC (misma biblioteca, mismas ids):
                   // favorito local que se sube al PC en la siguiente sync.
-                  if (p != null && p.id > 0) _FavoritoRemoto(pistaId: p.id),
+                  if (p != null &&
+                      p.id > 0 &&
+                      np.modo != ModoReproduccion.ciego)
+                    _FavoritoRemoto(pistaId: p.id),
                 ],
               ),
               // Los controles de transporte se bloquean durante DJ Privado.
@@ -104,9 +122,20 @@ class RemotePlayerView extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      _RemoteScrubber(state: s, ctrl: ctrl),
+                      // Sin progreso (en vivo), su hueco: los controles no
+                      // saltan al cambiar de modo.
+                      Visibility(
+                        visible: ctl.progreso,
+                        maintainSize: true,
+                        maintainAnimation: true,
+                        maintainState: true,
+                        child: IgnorePointer(
+                          ignoring: !ctl.buscar,
+                          child: _RemoteScrubber(state: s, ctrl: ctrl),
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      _controls(c, s, ctrl),
+                      _controls(context, c, s, ctrl, ctl),
                       const SizedBox(height: 8),
                       _RemoteVolume(state: s, ctrl: ctrl),
                     ],
@@ -126,43 +155,44 @@ class RemotePlayerView extends ConsumerWidget {
                 child: Wrap(
                   alignment: WrapAlignment.center,
                   children: <Widget>[
-                    Builder(
-                      builder: (BuildContext context) {
-                        // Habilitado solo si el PC tiene una pista con instrumental
-                        // listo. Sin karaoke ⇒ botón atenuado y no cliqueable (el
-                        // PC ignoraría el toggle de todas formas).
-                        final bool karaokeOk =
-                            p != null && s.estado.karaokeDisponible;
-                        final Color karaokeColor = !karaokeOk
-                            ? c.text3
-                            : (s.estado.karaokeActivo ? c.accent : c.text2);
-                        return IgnorePointer(
-                          ignoring: dj,
-                          child: Opacity(
-                            opacity: dj ? 0.4 : 1,
-                            child: TextButton.icon(
-                              onPressed: karaokeOk
-                                  ? ctrl.alternarKaraoke
-                                  : null,
-                              icon: Icon(
-                                AppIcons.mic,
-                                size: 18,
-                                color: karaokeColor,
-                              ),
-                              label: Text(
-                                tr('Karaoke'),
-                                style: TextStyle(
-                                  fontFamily: NbFonts.ui,
-                                  fontWeight: FontWeight.w600,
+                    if (ctl.karaoke)
+                      Builder(
+                        builder: (BuildContext context) {
+                          // Habilitado solo si el PC tiene una pista con instrumental
+                          // listo. Sin karaoke ⇒ botón atenuado y no cliqueable (el
+                          // PC ignoraría el toggle de todas formas).
+                          final bool karaokeOk =
+                              p != null && s.estado.karaokeDisponible;
+                          final Color karaokeColor = !karaokeOk
+                              ? c.text3
+                              : (s.estado.karaokeActivo ? c.accent : c.text2);
+                          return IgnorePointer(
+                            ignoring: dj,
+                            child: Opacity(
+                              opacity: dj ? 0.4 : 1,
+                              child: TextButton.icon(
+                                onPressed: karaokeOk
+                                    ? ctrl.alternarKaraoke
+                                    : null,
+                                icon: Icon(
+                                  AppIcons.mic,
+                                  size: 18,
                                   color: karaokeColor,
+                                ),
+                                label: Text(
+                                  tr('Karaoke'),
+                                  style: TextStyle(
+                                    fontFamily: NbFonts.ui,
+                                    fontWeight: FontWeight.w600,
+                                    color: karaokeColor,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                    if (p != null && p.id > 0)
+                          );
+                        },
+                      ),
+                    if (ctl.letras && p != null && p.id > 0)
                       TextButton.icon(
                         onPressed: () => _mostrarLetra(context, p.id),
                         icon: Icon(AppIcons.lyrics, size: 18, color: c.text2),
@@ -175,21 +205,22 @@ class RemotePlayerView extends ConsumerWidget {
                           ),
                         ),
                       ),
-                    TextButton.icon(
-                      onPressed: () {
-                        ctrl.pedirCola();
-                        _mostrarCola(context, ref, dj);
-                      },
-                      icon: Icon(AppIcons.queue, size: 18, color: c.text2),
-                      label: Text(
-                        tr('Cola del PC'),
-                        style: TextStyle(
-                          fontFamily: NbFonts.ui,
-                          fontWeight: FontWeight.w600,
-                          color: c.text2,
+                    if (ctl.cola)
+                      TextButton.icon(
+                        onPressed: () {
+                          ctrl.pedirCola();
+                          _mostrarCola(context, ref, dj);
+                        },
+                        icon: Icon(AppIcons.queue, size: 18, color: c.text2),
+                        label: Text(
+                          tr('Cola del PC'),
+                          style: TextStyle(
+                            fontFamily: NbFonts.ui,
+                            fontWeight: FontWeight.w600,
+                            color: c.text2,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -206,13 +237,24 @@ class RemotePlayerView extends ConsumerWidget {
     WidgetRef ref,
     NbColors c,
     RemoteState s,
+    NowPlaying np,
   ) {
     final String estadoConn = switch (s.connection) {
       RemoteConnection.connected => tr('MI PC'),
       RemoteConnection.connecting => tr('CONECTANDO…'),
       RemoteConnection.error => tr('SIN CONEXIÓN'),
-      RemoteConnection.disconnected => 'DESCONECTADO',
+      RemoteConnection.disconnected => tr('DESCONECTADO'),
     };
+    // Arriba, qué suena («RADIO · 98.5 · ROCK»); debajo, dónde.
+    final String? etiqueta = np.modo.etiqueta;
+    final String arriba = etiqueta == null
+        ? tr('REPRODUCIENDO EN')
+        : <String>[
+            etiqueta,
+            if (np.modoTitulo case final String n
+                when n.isNotEmpty && n != np.title && n != np.artist)
+              n,
+          ].join(' · ').toUpperCase();
     return Row(
       children: <Widget>[
         IconButton(
@@ -222,25 +264,51 @@ class RemotePlayerView extends ConsumerWidget {
         Expanded(
           child: Column(
             children: <Widget>[
-              Text(
-                tr('REPRODUCIENDO EN'),
-                style: TextStyle(
-                  fontFamily: NbFonts.ui,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.4,
-                  color: c.text3,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (etiqueta != null) ...<Widget>[
+                    Icon(np.modo.icono, size: 12, color: c.accent),
+                    const SizedBox(width: NbSpace.xs),
+                  ],
+                  Flexible(
+                    child: Text(
+                      arriba,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: NbFonts.ui,
+                        fontSize: 10.5,
+                        fontWeight: etiqueta == null
+                            ? FontWeight.w600
+                            : FontWeight.w700,
+                        letterSpacing: 1.4,
+                        color: etiqueta == null ? c.text3 : c.accent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 2),
-              Text(
-                estadoConn,
-                style: TextStyle(
-                  fontFamily: NbFonts.ui,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: s.conectado ? c.accent : c.text2,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    AppIcons.laptop,
+                    size: 13,
+                    color: s.conectado ? c.accent : c.text2,
+                  ),
+                  const SizedBox(width: NbSpace.xs),
+                  Text(
+                    estadoConn,
+                    style: TextStyle(
+                      fontFamily: NbFonts.ui,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: s.conectado ? c.accent : c.text2,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -253,13 +321,13 @@ class RemotePlayerView extends ConsumerWidget {
     );
   }
 
-  Widget _djBanner(NbColors c) {
+  Widget _djBanner(BuildContext context, NbColors c) {
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: c.accent.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(context.estilo.radioFila),
         border: Border.all(color: c.accent.withValues(alpha: 0.4)),
       ),
       child: Row(
@@ -284,24 +352,41 @@ class RemotePlayerView extends ConsumerWidget {
     );
   }
 
-  Widget _controls(NbColors c, RemoteState s, RemoteController ctrl) {
+  Widget _controls(
+    BuildContext context,
+    NbColors c,
+    RemoteState s,
+    RemoteController ctrl,
+    ControlesModo ctl,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
-        IconButton(
-          onPressed: () => ctrl.setAleatorio(!s.estado.aleatorio),
-          icon: Icon(
-            AppIcons.shuffle,
-            color: s.estado.aleatorio ? c.accent : c.text2,
-            size: 22,
+        _hueco(
+          ctl.aleatorioYRepetir,
+          IconButton(
+            onPressed: () => ctrl.setAleatorio(!s.estado.aleatorio),
+            icon: Icon(
+              AppIcons.shuffle,
+              color: s.estado.aleatorio ? c.accent : c.text2,
+              size: 22,
+            ),
           ),
         ),
-        IconButton(
-          onPressed: ctrl.anterior,
-          icon: Icon(AppIcons.prev, color: c.text, size: 32),
+        _hueco(
+          ctl.saltos,
+          IconButton(
+            onPressed: ctrl.anterior,
+            icon: Icon(AppIcons.prev, color: c.text, size: 32),
+          ),
         ),
-        GestureDetector(
-          onTap: ctrl.playPause,
+        Consumer(
+          builder: (BuildContext context, WidgetRef ref, Widget? boton) =>
+              GestureDetector(
+                // Reanudar la radio propia vuelve al directo, como en el PC.
+                onTap: ref.read(playbackActionsProvider).togglePlay,
+                child: boton,
+              ),
           child: Container(
             width: 70,
             height: 70,
@@ -319,25 +404,41 @@ class RemotePlayerView extends ConsumerWidget {
             ),
           ),
         ),
-        IconButton(
-          onPressed: ctrl.siguiente,
-          icon: Icon(AppIcons.next, color: c.text, size: 32),
+        _hueco(
+          ctl.saltos,
+          IconButton(
+            onPressed: ctrl.siguiente,
+            icon: Icon(AppIcons.next, color: c.text, size: 32),
+          ),
         ),
-        IconButton(
-          onPressed: ctrl.cicloRepeticion,
-          icon: Icon(
-            s.estado.modoRepeticion == ModoRepeticionPc.uno
-                ? AppIcons.repeatOne
-                : AppIcons.repeat,
-            color: s.estado.modoRepeticion == ModoRepeticionPc.ninguno
-                ? c.text2
-                : c.accent,
-            size: 22,
+        _hueco(
+          ctl.aleatorioYRepetir,
+          IconButton(
+            onPressed: ctrl.cicloRepeticion,
+            icon: Icon(
+              s.estado.modoRepeticion == ModoRepeticionPc.uno
+                  ? AppIcons.repeatOne
+                  : AppIcons.repeat,
+              color: s.estado.modoRepeticion == ModoRepeticionPc.ninguno
+                  ? c.text2
+                  : c.accent,
+              size: 22,
+            ),
           ),
         ),
       ],
     );
   }
+
+  /// [boton] si el modo lo admite; si no, su hueco (fuera del árbol de
+  /// accesibilidad y sin recibir toques).
+  Widget _hueco(bool visible, Widget boton) => Visibility(
+    visible: visible,
+    maintainSize: true,
+    maintainAnimation: true,
+    maintainState: true,
+    child: boton,
+  );
 
   /// Letra sincronizada con la posición del PC (misma vista que en local).
   void _mostrarLetra(BuildContext context, int pistaId) {

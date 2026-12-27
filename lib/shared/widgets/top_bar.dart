@@ -1,12 +1,18 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/i18n/i18n.dart';
 
 import '../theme/nb_colors.dart';
 import '../theme/nb_theme.dart';
 import '../util/responsive.dart';
+import 'app_icons.dart';
 import 'auto_fit_text.dart';
 
 /// Barra superior de las vistas raíz. Espejo de `TopBar` del diseño: avatar de
-/// perfil a la izquierda, título y acción opcional a la derecha.
+/// perfil a la izquierda, título, acción opcional y, pegada a la derecha, la
+/// lupa de Buscar (Buscar no ocupa sitio en la barra inferior). El título cede
+/// el espacio: se reduce y, si aún no cabe, se parte en dos líneas.
 class TopBar extends StatelessWidget {
   const TopBar({
     super.key,
@@ -17,6 +23,7 @@ class TopBar extends StatelessWidget {
     this.large = false,
     this.avatarInicial = 'N',
     this.avatarFoto,
+    this.buscar = true,
   });
 
   final String title;
@@ -30,6 +37,9 @@ class TopBar extends StatelessWidget {
 
   /// Foto de perfil (si el usuario eligió una); reemplaza a la inicial.
   final ImageProvider? avatarFoto;
+
+  /// Muestra la lupa que abre Buscar.
+  final bool buscar;
 
   @override
   Widget build(BuildContext context) {
@@ -105,8 +115,46 @@ class TopBar extends StatelessWidget {
               ],
             ),
           ),
-          ?trailing,
+          if (trailing != null) ...<Widget>[
+            const SizedBox(width: 4),
+            trailing!,
+          ],
+          if (buscar) ...<Widget>[
+            const SizedBox(width: 8),
+            const BotonBuscar(),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Lupa en un círculo que abre Buscar encima de la pestaña actual.
+class BotonBuscar extends StatelessWidget {
+  const BotonBuscar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final NbColors c = context.nb;
+    final double lado = 40 * context.uiScale;
+    return Tooltip(
+      message: tr('Buscar'),
+      child: Material(
+        color: c.bg2,
+        shape: CircleBorder(side: BorderSide(color: c.line)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/buscar'),
+          child: SizedBox.square(
+            dimension: lado,
+            child: Icon(
+              AppIcons.search,
+              size: 22 * context.uiScale,
+              color: c.text,
+              semanticLabel: tr('Buscar'),
+            ),
+          ),
+        ),
       ),
     );
   }

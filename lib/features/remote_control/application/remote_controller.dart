@@ -6,6 +6,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../../core/network/salidas.dart';
 import '../../../core/security/secure_store.dart';
+import '../../fiesta/application/fiesta_controller.dart';
 import '../data/remote_dtos.dart';
 
 /// Fábrica del canal WS (inyectable; los tests conectan a un servidor local).
@@ -57,10 +58,12 @@ class RemoteController extends Notifier<RemoteState> {
     : _connect = connect ?? _defaultConnect;
 
   final WsConnect _connect;
+
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _sub;
   Timer? _reconnect;
   int _attempt = 0;
+  bool _haLlegado = false;
   bool _wantConnected = false;
   PairedPc? _pc;
 
@@ -80,6 +83,20 @@ class RemoteController extends Notifier<RemoteState> {
   void conectar(PairedPc pc) {
     _pc = pc;
     _wantConnected = true;
+    _attempt = 0;
+    _haLlegado = false;
+    _open();
+  }
+
+  /// El PC ha respondido alguna vez desde [conectar].
+  bool get haLlegado => _haLlegado;
+
+  /// Prueba ahora, sin esperar al siguiente intento de la reconexión.
+  void reintentarYa() {
+    if (!_wantConnected || state.conectado) {
+      return;
+    }
+    _reconnect?.cancel();
     _attempt = 0;
     _open();
   }
@@ -184,6 +201,38 @@ class RemoteController extends Notifier<RemoteState> {
       );
     }
   }
+
+  /// Sintoniza en el PC la emisora propia [clave]: el PC entra en su radio
+  /// (barra de radio, locutor) con su propio reloj, que da lo mismo que el del
+  /// teléfono. Si el PC no tiene esa emisora, suena la emisión [ids] que
+  /// calculó el teléfono, desde [posicionSeg].
+  void sintonizarRadio(String clave, List<int> ids, {double posicionSeg = 0}) {
+    _comando('radio_sintonizar', <String, dynamic>{
+      'clave': clave,
+      'desfase_min': DateTime.now().timeZoneOffset.inMinutes,
+      'ids': ids,
+      'indice': 0,
+      if (posicionSeg > 0) 'posicion_seg': posicionSeg,
+    });
+  }
+
+  /// Saca al PC de la radio: vuelve su cola.
+  void salirDeLaRadio() => _comando('radio_salir');
+
+  /// Handoff de una actuación del DJ: el PC toca su sesión [sesionId] desde la
+  /// canción [posicion] (la de la sesión), [enCancionSeg] segundos después de
+  /// empezar a oírse, en pausa si no se estaba [reproducir]ndo.
+  void traspasarDj({
+    required int sesionId,
+    required int posicion,
+    required double enCancionSeg,
+    required bool reproducir,
+  }) => _comando('dj_reproducir', <String, dynamic>{
+    'sesion_id': sesionId,
+    'posicion': posicion,
+    'en_cancion_seg': enCancionSeg,
+    'reproducir': reproducir,
+  });
 
   /// Handoff completo teléfono → PC: carga [ids] arrancando en
   /// [indice]/[posicionSeg], con los modos de la sesión ([aleatorio],
@@ -360,7 +409,13 @@ class RemoteController extends Notifier<RemoteState> {
         onDone: _onClosed,
         cancelOnError: true,
       );
-      state = state.copyWith(connection: RemoteConnection.connected);
+      // Abrir el canal no es haber llegado: sin PC al otro lado también se abre, y
+      // falla después. Hasta el saludo o el primer mensaje, sigue conectando.
+      unawaited(
+        ch.ready.then((_) {
+          if (identical(_channel, ch)) _llegar();
+        }, onError: (Object _) {}),
+      );
       // El PC manda el estado inicial al conectar, pero NO la cola: se pide para
       // poblar la vista de cola espejada de inmediato. Idempotente (el PC también
       // la difunde ante cada cambio de cola).
@@ -368,6 +423,11 @@ class RemoteController extends Notifier<RemoteState> {
     } catch (_) {
       _onClosed();
     }
+  }
+
+  void _llegar() {
+    _haLlegado = true;
+    state = state.copyWith(connection: RemoteConnection.connected);
   }
 
   void _onMessage(dynamic raw) {
@@ -380,6 +440,7 @@ class RemoteController extends Notifier<RemoteState> {
     }
     // Llegó un frame: la conexión funciona. Reinicia el backoff de reconexión.
     _attempt = 0;
+    _haLlegado = true;
     switch (decoded['tipo']) {
       case 'estado':
         final RemoteEstadoDto estado = _filtrarBusqueda(
@@ -390,6 +451,13 @@ class RemoteController extends Notifier<RemoteState> {
           estado: estado,
         );
         _quizaPausarTrasHandoff(estado);
+        // Aditivo: un PC con el Modo fiesta activo anuncia su enlace de
+        // invitados y la pestaña Fiesta ofrece unirse con un toque. Sin fiesta
+        // en el PC el campo no está y el anuncio se olvida (nada se guarda).
+        final Object? fiesta = decoded['fiesta_url'];
+        ref
+            .read(fiestaDelPcProvider.notifier)
+            .anunciar(fiesta is String && fiesta.isNotEmpty ? fiesta : null);
       case 'cola':
         final RemoteColaDto cola = RemoteColaDto.fromJson(decoded);
         state = state.copyWith(

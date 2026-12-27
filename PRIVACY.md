@@ -14,12 +14,18 @@ checks that run on every change. The detailed Spanish reference is [docs/audit/p
 ## 2. Network access
 
 Every connection is built in one place, `lib/core/network/`; any client elsewhere fails the checks
-(`tool/guardianes/red.dart`). There are exactly two destinations, both requested by you:
+(`tool/guardianes/red.dart`). These are the only destinations, all requested by you:
 
 | Destination | What is sent | When |
 |---|---|---|
 | The PC you paired | Phone name and platform when pairing; listening history, favourites and sync selection; requests for catalogue, media and player commands | When you pair, sync, play or control the PC |
+| The PC's party (local network) | The name you choose, your requests, dedications, karaoke turn, reactions and Blind Test answers, with a random guest identifier | Only while you are in a party you joined |
+| Radio Browser (`all.api.radio-browser.info`) | The text, country or tag you search for | Only if you enable the radio directory (off by default), when you search |
+| The live station you choose | The request for the audio; the station sees your connection's address | Only if you enable live radio (off by default), when you listen |
 | GitHub (`api.github.com`, `github.com`) | An anonymous request for the latest release | Only when you tap "Check for updates" or "Install" (Android) |
+
+On the same phone, NB Hub Mobile can read what is playing and send playback commands through a provider restricted to
+apps signed by the NB suite. Sharing playlists with NB SelfCare and NB Books is off by default.
 
 The PC certificate is pinned by its fingerprint when you pair. Music stored only on your phone is never sent to the
 PC.
@@ -31,5 +37,5 @@ The pairing token and the PC fingerprint are kept in the system keychain. Uninst
 
 ## 4. Permissions
 
-Network (local network on iOS), camera (only while scanning the QR code), notifications and foreground service
+Network (local network on iOS), camera (only while scanning a QR code), notifications and foreground service
 (background playback), audio files (local music, Android) and package installation (updates you request, Android).

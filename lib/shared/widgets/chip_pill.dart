@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/nb_colors.dart';
+import '../theme/nb_estilo.dart';
 import '../theme/nb_theme.dart';
 
-/// Chip/píldora de filtro. Espejo de `Chip` del diseño.
+/// Chip/píldora de filtro. Espejo de `Chip` del diseño. La forma la da el
+/// lenguaje: píldora con contorno y relleno tonal (Tonal), cápsula de acento
+/// sólido (Suave) o ficha recta con subrayado de acento (Nítido).
 class ChipPill extends StatelessWidget {
   const ChipPill({
     super.key,
@@ -21,10 +24,17 @@ class ChipPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final NbColors c = context.nb;
-    return Material(
-      color: active ? c.soft : Colors.transparent,
-      shape: StadiumBorder(
-        side: BorderSide(color: active ? c.accent : c.line2, width: 1.5),
+    final NbEstilo e = context.estilo;
+    final bool solido = active && e.lenguaje == NbLenguaje.suave;
+    final Color tinta = solido ? c.ink : (active ? c.accent : c.text2);
+    final Widget chip = Material(
+      color: solido
+          ? c.accent
+          : (active && !e.chipSubrayado ? c.soft : Colors.transparent),
+      shape: e.formaChip(
+        side: e.chipSubrayado || solido
+            ? BorderSide.none
+            : BorderSide(color: active ? c.accent : c.line2, width: 1.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -35,7 +45,7 @@ class ChipPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (icon != null) ...<Widget>[
-                Icon(icon, size: 15, color: active ? c.accent : c.text2),
+                Icon(icon, size: 15, color: tinta),
                 const SizedBox(width: 6),
               ],
               Text(
@@ -44,13 +54,28 @@ class ChipPill extends StatelessWidget {
                   fontFamily: NbFonts.ui,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: active ? c.accent : c.text2,
+                  color: e.chipSubrayado && active ? c.text : tinta,
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+    if (!e.chipSubrayado) {
+      return chip;
+    }
+    // Nítido: la ficha activa se marca con un trazo de acento debajo.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: active ? c.accent : Colors.transparent,
+            width: 2,
+          ),
+        ),
+      ),
+      child: chip,
     );
   }
 }

@@ -4,8 +4,8 @@
 
 ## Inicio
 
-Un saludo según la hora y secciones calculadas con tu biblioteca y tu historial: accesos rápidos, "Vuelve a tu
-música", "Escuchas a menudo", "Tus favoritas", "Artistas para ti", novedades, clásicos y tus playlists.
+Un saludo según la hora, la última canción en grande para retomarla ("Sigue escuchando") y secciones calculadas
+con tu biblioteca y tu historial: accesos rápidos, "Vuelve a tu música", "Escuchas a menudo", "Tus favoritas", "Artistas para ti", novedades, clásicos y tus playlists.
 
 ## Buscar
 
@@ -16,7 +16,7 @@ búsquedas recientes se guardan en el teléfono y se pueden borrar.
 ## Biblioteca
 
 Álbumes, artistas y pistas, cada sección con su búsqueda, su orden (título, artista, duración, año, número de
-pistas) y su vista (lista o cuadrícula). En pistas puedes seleccionar varias y descargarlas. Una barra lateral
+pistas) y su vista (lista, cuadrícula grande, mediana o pequeña, o mosaico de portadas). En pistas puedes seleccionar varias y descargarlas. Una barra lateral
 permite desplazarse rápido por miles de pistas.
 
 ## Playlists

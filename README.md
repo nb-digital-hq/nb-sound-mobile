@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
-  <img alt="Version 1.0" src="https://img.shields.io/badge/version-1.0-informational.svg">
+  <img alt="Version 1.1" src="https://img.shields.io/badge/version-1.1-informational.svg">
   <img alt="Platforms: Android, iOS (untested)" src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20(untested)-lightgrey.svg">
   <img alt="Built with Flutter" src="https://img.shields.io/badge/Flutter-Drift%20%2B%20Riverpod-02569B.svg">
   <img alt="Zero telemetry" src="https://img.shields.io/badge/telemetry-none-success.svg">
@@ -38,9 +38,12 @@ no cloud, no telemetry. It is part of the NB Digital community suite, under the 
 | **Library** | Home sections from your history, typo-tolerant search, albums, artists and tracks with sorting and views, PC and phone playlists |
 | **Playback** | Background playback, queue with "play next", shuffle, repeat, autoplay, synced lyrics, karaoke, speed, sleep timer, lock screen and notification controls |
 | **Play on your PC** | Full control of the PC player and two-way handoff of queue, track and position; phone volume keys drive the PC |
+| **Radio** | Your own stations, always on air and in step with the PC, with a tuner; live AM, FM and web radio, off by default |
+| **Party** | Join the PC's party from the app: requests, dedications, karaoke, lyrics, reactions and Blind Test |
+| **Lyrics** | Nine ways to view them, including bilingual with the translation made on the PC |
 | **Offline** | Complete downloads (audio, cover, lyrics, instrumental), saved playlists kept up to date, optional full mirror |
 | **Phone music** | Music stored on the phone appears next to the PC library (Android) |
-| **Personalisation** | The 100 suite themes, equalizer, alternative app icon and three home-screen widgets (Android) |
+| **Personalisation** | The 100 suite themes, the Tonal, Soft and Crisp design languages, equalizer, alternative app icon and four home-screen widgets (Android) |
 | **Languages** | Spanish, English and Portuguese |
 
 ## Privacy guarantees
@@ -48,8 +51,8 @@ no cloud, no telemetry. It is part of the NB Digital community suite, under the 
 These guarantees are enforced by code and by automated checks; the full statement is in [PRIVACY.md](PRIVACY.md).
 
 * **Zero telemetry and zero logs.** No analytics, no crash reporting, no usage tracking, no log files.
-* **One network exit, two destinations.** Every connection is built in `lib/core/network/`: the PC you paired and,
-  only when you tap "Check for updates" on Android, GitHub. Any client elsewhere fails the checks.
+* **One network exit.** Every connection is built in `lib/core/network/`: the PC you paired and its party. Beyond your
+  network, only live radio if you enable it, and GitHub when you tap "Check for updates" on Android. Any client elsewhere fails the checks.
 * **No account, no cloud.** Your music never leaves your network.
 * **Secrets in the keychain.** The pairing token and the PC fingerprint live in Android Keystore or iOS Keychain.
 
@@ -69,9 +72,9 @@ More detail in [docs/architecture](docs/architecture/README.md) (Spanish).
 
 ## Screenshots and video
 
-[![NB Sound Mobile V1](docs/assets/screenshots/demo-poster.webp)](docs/assets/video/nb-sound-mobile-demo.mp4)
+[![NB Sound Mobile 1.1](docs/assets/screenshots/demo-poster.webp)](docs/assets/video/nb-sound-mobile-demo.mp4)
 
-*A visual tour of V1 with Nate’s fictional profile. ([MP4](docs/assets/video/nb-sound-mobile-demo.mp4)).*
+*A visual tour of version 1.1 with a fictional profile. ([MP4](docs/assets/video/nb-sound-mobile-demo.mp4)).*
 
 | Home | Search | Library |
 |---|---|---|
@@ -89,6 +92,22 @@ More detail in [docs/architecture](docs/architecture/README.md) (Spanish).
 |---|---|---|
 | ![Profile](docs/assets/screenshots/profile.webp) | ![Settings](docs/assets/screenshots/settings.webp) | ![NB Hub](docs/assets/screenshots/hub.webp) |
 
+| Lyric styles | Karaoke | Playlists |
+|---|---|---|
+| ![Lyric styles: classic, emphasis, karaoke and more](docs/assets/screenshots/lyrics-modes.webp) | ![Karaoke with the voice lowered and the words lighting up](docs/assets/screenshots/karaoke.webp) | ![Playlists from the PC and your own](docs/assets/screenshots/playlists.webp) |
+
+| Private DJ | Performance playing | Play on |
+|---|---|---|
+| ![A Private DJ session saved as a playlist](docs/assets/screenshots/dj.webp) | ![A Private DJ performance playing with its mixes](docs/assets/screenshots/dj-player.webp) | ![Choosing where it plays: this phone or your PC](docs/assets/screenshots/play-on.webp) |
+
+| Radio | Radio playing | Equalizer |
+|---|---|---|
+| ![Radio: the tuner and your stations](docs/assets/screenshots/radio.webp) | ![A station playing in the player](docs/assets/screenshots/radio-player.webp) | ![Equalizer, presets and normalizer](docs/assets/screenshots/equalizer.webp) |
+
+| Party | Party lyrics | Party karaoke |
+|---|---|---|
+| ![Party: request songs from the phone](docs/assets/screenshots/party.webp) | ![Party lyrics following the song that plays on the PC](docs/assets/screenshots/party-lyrics.webp) | ![Signing up to sing at the party](docs/assets/screenshots/party-karaoke.webp) |
+
 The artists, albums, covers, audio and lyrics in these images are fictional and generated by the app's demo
 edition.
 
@@ -99,11 +118,11 @@ Download from the release page and verify against `SHA256SUMS` and its Ed25519 s
 
 | Device | Package |
 |---|---|
-| Most Android phones (64-bit) | `NB-Sound-Mobile-1.0.0-arm64-v8a.apk` |
-| Older 32-bit Android phones | `NB-Sound-Mobile-1.0.0-armeabi-v7a.apk` |
-| Android emulators, Intel/AMD Chromebooks | `NB-Sound-Mobile-1.0.0-x86_64.apk` |
-| Any Android device | `NB-Sound-Mobile-1.0.0-universal.apk` |
-| iPhone and iPad | `NB-Sound-Mobile-1.0.0-ios-unsigned.ipa` (**untested**) |
+| Most Android phones (64-bit) | `NB-Sound-Mobile-1.1.0-arm64-v8a.apk` |
+| Older 32-bit Android phones | `NB-Sound-Mobile-1.1.0-armeabi-v7a.apk` |
+| Android emulators, Intel/AMD Chromebooks | `NB-Sound-Mobile-1.1.0-x86_64.apk` |
+| Any Android device | `NB-Sound-Mobile-1.1.0-universal.apk` |
+| iPhone and iPad | `NB-Sound-Mobile-1.1.0-ios-unsigned.ipa` (**untested**) |
 
 Android 7.0 or later is the verified platform. The iOS build is published **untested on a real device** and
 without an Apple signature: you need to sign it yourself to install it, and iOS will warn about it. Phone music,

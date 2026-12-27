@@ -4,6 +4,7 @@
 // servicio de audio (audio_service + just_audio) y monta el ProviderScope
 // (Riverpod) raíz proveyendo ambos. Tema y routing los resuelve [NbSoundApp].
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
@@ -25,10 +26,13 @@ import 'data/db/daos/sync_state_dao.dart';
 import 'data/db/database.dart';
 import 'data/db/seed/demo_media.dart';
 import 'data/db/seed/dev_seed.dart';
+import 'features/library/application/library_filters.dart';
 import 'features/offline/data/offline_store.dart';
 import 'features/player/application/nb_audio_handler.dart';
 import 'features/player/application/player_controller.dart';
+import 'features/radio/application/radio_providers.dart';
 import 'shared/theme/nb_theme.dart';
+import 'shared/theme/nb_estilo.dart';
 import 'shared/theme/theme_controller.dart';
 import 'shared/util/responsive.dart';
 
@@ -65,15 +69,26 @@ Future<void> main() async {
   // Preferencias persistidas (sobreviven reinicios): tema y estado global del
   // reproductor (aleatorio/repetición).
   final SyncStateDao syncState = database.syncStateDao;
+  await syncState.borrarRetiradas();
   final String initialTheme = nbThemeKeyFromStored(
     await syncState.getValor(kTemaPrefKey),
   );
+  final NbLenguaje initialLenguaje = NbLenguaje.desde(
+    await syncState.getValor(kLenguajePrefKey),
+  );
+  // Vista, orden y sub-sección de Biblioteca y Playlists antes del primer
+  // fotograma: así no se ve la predeterminada y luego un salto.
+  final Map<String, String?> preferenciasVista = <String, String?>{
+    for (final String k in kClavesVista) k: await syncState.getValor(k),
+  };
   final bool initialShuffle =
       await syncState.getValor(SyncStateDao.kAleatorio) == '1';
   final Idioma idiomaInicial = idiomaDeClave(
     await syncState.getValor(kIdiomaPrefKey),
   );
   fijarIdioma(idiomaInicial);
+  // Servicios de red opcionales de la radio (apagados de fábrica).
+  await cargarPermisosRadio(syncState);
   final String? repeatPref = await syncState.getValor(SyncStateDao.kRepeticion);
   final RepeatMode initialRepeat = RepeatMode.values.firstWhere(
     (RepeatMode m) => m.name == repeatPref,
@@ -109,6 +124,16 @@ Future<void> main() async {
           ),
         )
       : NbAudioHandler(preview: true);
+  // El destino (teléfono o PC) sobrevive a que el sistema cierre el proceso: si
+  // la sesión estaba en el PC, el handler arranca ya en el PC y un botón de
+  // medios temprano nunca hace sonar el teléfono.
+  if (pairing != null &&
+      await syncState.getValor(SyncStateDao.kDestino) == 'pc') {
+    audioHandler.restaurarDestinoPc();
+  }
+  audioHandler.alCambiarDestino = (bool pc) => unawaited(
+    syncState.setValor(SyncStateDao.kDestino, pc ? 'pc' : 'telefono'),
+  );
 
   runApp(
     ProviderScope(
@@ -117,6 +142,8 @@ Future<void> main() async {
         audioHandlerProvider.overrideWithValue(audioHandler),
         appAudioDirProvider.overrideWithValue(audioDir),
         initialThemeProvider.overrideWithValue(initialTheme),
+        initialLenguajeProvider.overrideWithValue(initialLenguaje),
+        preferenciasVistaProvider.overrideWithValue(preferenciasVista),
         initialIdiomaProvider.overrideWithValue(idiomaInicial),
         initialShuffleProvider.overrideWithValue(initialShuffle),
         initialRepeatProvider.overrideWithValue(initialRepeat),

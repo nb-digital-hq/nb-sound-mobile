@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_compact_label">Player compacto</string>
-    <string name="widget_card_label">Cartão de reprodução</string>
-    <string name="widget_quick_label">Atalhos rápidos</string>
-    <string name="widget_compact_description">Player compacto com capa e controles rápidos</string>
-    <string name="widget_card_description">Cartão de reprodução com capa grande e controles</string>
-    <string name="widget_quick_actions_description">Atalhos para retomar, favoritas, biblioteca e conectar</string>
+    <string name="widget_compact_label">NB Sound · Compacto</string>
+    <string name="widget_card_label">NB Sound · Cartão</string>
+    <string name="widget_quick_label">NB Sound · Atalhos rápidos</string>
+    <string name="widget_compact_description">Capa, música, destino e controles em uma linha</string>
+    <string name="widget_card_description">Capa, música, destino (telefone ou PC) e controles completos</string>
+    <string name="widget_quick_actions_description">Retomar, favoritas, biblioteca e destino da reprodução</string>
     <string name="widget_nada">Nada tocando</string>
     <string name="widget_toca_reproducir">Toque para tocar</string>
     <string name="widget_te_espera">Sua biblioteca espera por você</string>
@@ -18,4 +18,9 @@
     <string name="accion_siguiente">Próxima faixa</string>
     <string name="accion_anterior">Faixa anterior</string>
     <string name="desconocido">Desconhecido</string>
+    <string name="widget_large_label">NB Sound · Capa grande</string>
+    <string name="widget_large_description">A capa em destaque com a música, o destino e os controles</string>
+    <string name="widget_en_pc">No PC</string>
+    <string name="widget_en_telefono">Neste telefone</string>
+    <string name="widget_destino_pc">Escolher destino (tocando no PC)</string>
 </resources>

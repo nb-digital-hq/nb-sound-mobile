@@ -12,6 +12,7 @@ import '../../../core/network/salidas.dart';
 import '../../../data/db/database.dart';
 import '../../../shared/util/media_source.dart';
 import 'nb_shuffle_order.dart';
+import '../domain/modo_reproduccion.dart';
 import '../../../core/i18n/i18n.dart';
 
 /// Handler de `audio_service` que envuelve un [AudioPlayer] de `just_audio`.
@@ -50,12 +51,21 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
     player.errorStream.listen((_) => _fuenteFallo = true);
     player.currentIndexStream.listen((int? index) {
       final List<MediaItem> q = queue.value;
-      if (_connect != null) {
+      if (_destinoPc) {
         return; // la notificación refleja el PC
       }
       if (index != null && index >= 0 && index < q.length) {
         mediaItem.add(q[index]);
         _syncWidget(player.playing);
+      }
+    });
+    // Invariante de Connect: mientras el destino sea el PC el teléfono no suena.
+    // Cualquier camino que arranque el motor local (interrupciones del sistema,
+    // reintentos, cargas tardías) se corta aquí en vez de confiar en que cada
+    // llamador lo recuerde.
+    player.playingStream.listen((bool sonando) {
+      if (sonando && _destinoPc) {
+        unawaited(player.pause());
       }
     });
     player.processingStateStream.listen((ProcessingState s) {
@@ -129,6 +139,43 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   /// auth de las portadas `/api/...`, así que solo sirve un archivo local.
   File? Function(int albumId)? localCoverFor;
 
+  /// Lo que admite el modo que suena (lo fija la app con [fijarControles]):
+  /// la notificación y los auriculares no saltan ni buscan donde la app no deja.
+  ControlesModo _controles = controlesDe(ModoReproduccion.normal);
+
+  /// El salto propio de un modo, si lo tiene: en una actuación del DJ Privado
+  /// se salta entre sus canciones, no de pista. Devuelve si lo hizo.
+  bool Function(int paso)? saltoPropio;
+
+  void fijarControles(ControlesModo c) {
+    if (c.saltos == _controles.saltos && c.buscar == _controles.buscar) {
+      _controles = c;
+      return;
+    }
+    _controles = c;
+    if (_destinoPc) {
+      final PlaybackState s = playbackState.value;
+      _publicarEstadoPc(
+        playing: s.playing,
+        position: s.updatePosition,
+        procesando: s.processingState,
+      );
+    } else {
+      refreshControls();
+    }
+  }
+
+  /// Los botones de la notificación según el modo: sin anterior ni siguiente
+  /// donde no hay saltos.
+  List<MediaControl> _botones(bool playing) => <MediaControl>[
+    if (_controles.saltos) MediaControl.skipToPrevious,
+    if (playing) MediaControl.pause else MediaControl.play,
+    if (_controles.saltos) MediaControl.skipToNext,
+  ];
+
+  List<int> get _compactos =>
+      _controles.saltos ? const <int>[0, 1, 2] : const <int>[0];
+
   /// Estado de favorito de la pista en curso (lo fija el [PlayerController]).
   /// Permite pintar el botón de favorito en la notificación/lockscreen.
   bool Function()? esFavoritaActual;
@@ -139,6 +186,17 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   /// La posición en este instante (just_audio la interpola entre eventos): la
   /// lee el filtro del Modo seguro, que necesita más que el flujo de posición.
   Duration get posicionAhora => _player?.position ?? Duration.zero;
+
+  /// Título que anuncia una emisora en vivo (metadatos ICY), si lo da.
+  Stream<String?> get tituloEnVivoStream =>
+      (_player?.icyMetadataStream ?? const Stream<IcyMetadata?>.empty()).map(
+        (IcyMetadata? m) => m?.info?.title?.trim(),
+      );
+
+  /// Destino de la sesión: emite al cambiar (puente con NB Hub Mobile).
+  final StreamController<bool> _destinoCtrl =
+      StreamController<bool>.broadcast();
+  Stream<bool> get destinoPcStream => _destinoCtrl.stream;
 
   Stream<Duration> get positionStream =>
       _player?.positionStream ?? const Stream<Duration>.empty();
@@ -169,11 +227,15 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
     int? vozNormalId,
   }) async {
     final int ordenReproduccion = _ordenReproduccion;
+    final int cola = ++_cola;
     final List<MediaItem> items = pistas
         .map(_toMediaItem)
         .toList(growable: false);
     queue.add(items);
-    if (initialIndex >= 0 && initialIndex < items.length) {
+    // Con el PC como destino la cola local se prepara en silencio: ni la
+    // notificación ni el widget dejan de reflejar el PC.
+    if (_destinoPc) autoPlay = false;
+    if (!_destinoPc && initialIndex >= 0 && initialIndex < items.length) {
       mediaItem.add(items[initialIndex]);
       _syncWidget(autoPlay);
     }
@@ -195,7 +257,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
     bool lista = cargada;
     if (!cargada &&
         pideInstrumental &&
-        identical(queue.value, items) &&
+        cola == _cola &&
         _cargaEnCurso == null) {
       if (karaokeId == id) karaokeId = null;
       lista = await _cargarFuentes(
@@ -210,12 +272,17 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
         autoPlay &&
         ordenReproduccion == _ordenReproduccion &&
         _cargaPendiente == null &&
-        identical(queue.value, items)) {
+        cola == _cola) {
       // play() termina al pausar o acabar la pista. La carga ya está lista.
       unawaited(_reproducir(_ordenReproduccion));
     }
     return cargada;
   }
+
+  /// Cuál es la última cola cargada. No vale comparar la lista de `queue`: la
+  /// portada que llega durante la carga la sustituye por otra con lo mismo, y
+  /// entonces la carga creía que otra cola la había reemplazado y no sonaba.
+  int _cola = 0;
 
   ({List<Pista> pistas, int indice, Duration? posicion, int? vozNormalId})?
   _cargaPendiente;
@@ -331,7 +398,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
 
   Future<void> _reproducir(int orden) async {
     final AudioPlayer? player = _player;
-    if (player == null) return;
+    if (player == null || _destinoPc) return;
     try {
       if (_fuenteFallo || player.processingState == ProcessingState.idle) {
         if (player.sequence.isEmpty) return;
@@ -354,7 +421,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   void setCurrentArt(int pistaId, String filePath) {
     final MediaItem? current = mediaItem.value;
     final String id = pistaId.toString();
-    if (current == null || current.id != id || _connect != null) {
+    if (current == null || current.id != id || _destinoPc) {
       return;
     }
     final MediaItem updated = current.copyWith(artUri: Uri.file(filePath));
@@ -528,6 +595,11 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
       }
     }
     final String? path = p.audioPath;
+    // Radio en vivo: la única fuente `https://` absoluta. La puerta de red
+    // comprueba que el servicio esté activado y la URL admitida.
+    if (path != null && path.startsWith('https://')) {
+      return audioDeEmisora(path, tag: tag);
+    }
     // Música local del teléfono: content-URI de MediaStore (reproducible por
     // just_audio en Android). Nunca pasa por el PC/Connect (id < 0).
     if (path != null && path.startsWith('content://')) {
@@ -551,9 +623,10 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   // sobre el PC; los llamadores internos (PlayerController) solo actúan en local.
   @override
   Future<void> play() async {
-    final ConnectRemoto? c = _connect;
-    if (c != null) {
-      c.play();
+    if (_destinoPc) {
+      // Sin delegado (la app aún no reconectó) la orden se descarta: nunca cae
+      // al reproductor local.
+      _connect?.play();
       return;
     }
     final int orden = ++_ordenReproduccion;
@@ -565,9 +638,8 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> pause() async {
-    final ConnectRemoto? c = _connect;
-    if (c != null) {
-      c.pause();
+    if (_destinoPc) {
+      _connect?.pause();
     } else {
       await pausarLocal();
     }
@@ -575,20 +647,41 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) async {
-    final ConnectRemoto? c = _connect;
-    c != null ? c.buscar(position) : await _player?.seek(position);
+    if (_destinoPc) {
+      _connect?.buscar(position);
+    } else {
+      await _player?.seek(position);
+    }
   }
 
   @override
   Future<void> skipToNext() async {
-    final ConnectRemoto? c = _connect;
-    c != null ? c.siguiente() : await _saltoRelativo(1);
+    if (!_controles.saltos) {
+      return;
+    }
+    if (!_destinoPc && (saltoPropio?.call(1) ?? false)) {
+      return;
+    }
+    if (_destinoPc) {
+      _connect?.siguiente();
+    } else {
+      await _saltoRelativo(1);
+    }
   }
 
   @override
   Future<void> skipToPrevious() async {
-    final ConnectRemoto? c = _connect;
-    c != null ? c.anterior() : await _saltoRelativo(-1);
+    if (!_controles.saltos) {
+      return;
+    }
+    if (!_destinoPc && (saltoPropio?.call(-1) ?? false)) {
+      return;
+    }
+    if (_destinoPc) {
+      _connect?.anterior();
+    } else {
+      await _saltoRelativo(-1);
+    }
   }
 
   /// Siguiente/anterior del sistema (notificación, auriculares). Con "repetir
@@ -620,46 +713,92 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   // ── Connect: espejo del PC en el sistema ────────────────────────────────
-  /// Delegado de Connect: con él activo la notificación/lockscreen reflejan el
-  /// PC y las teclas de volumen del teléfono cambian el volumen del PC (sesión
-  /// de reproducción remota de Android, como Connect).
+  // El handler es la ÚNICA fuente de verdad del destino. Vive en el servicio de
+  // audio, que sobrevive a la actividad y al árbol de widgets: si el destino
+  // viviera solo en Riverpod, reconstruir el ProviderScope o recrear la
+  // actividad devolvía la sesión a local con el PC sonando, y la notificación
+  // volvía a mostrar (y a reanudar) la música del teléfono.
+
+  /// Destino de la sesión de sistema: true mientras se controla el PC.
+  bool _destinoPc = false;
+
+  /// Acciones sobre el PC. Puede faltar con el destino en el PC (arranque en
+  /// frío antes de reconectar): entonces las órdenes se descartan, no caen a
+  /// local.
   ConnectRemoto? _connect;
   int _volumenRemoto = -1;
 
-  bool get modoConnect => _connect != null;
+  /// Se llama con el destino nuevo cada vez que cambia (persistencia).
+  void Function(bool pc)? alCambiarDestino;
 
-  void activarConnect(ConnectRemoto delegado) => _connect = delegado;
+  /// Item de espera mientras el PC no publica qué suena: la notificación nunca
+  /// se queda con la pista local, que invitaba a reanudarla en el teléfono.
+  static MediaItem itemEsperaPc() => MediaItem(
+    id: _idEsperaPc,
+    title: tr('NB Sound en el PC'),
+    artist: tr('Conectando con el PC…'),
+    extras: const <String, dynamic>{'remoto': true},
+  );
+  static const String _idEsperaPc = 'pc-espera';
 
-  /// Refleja el estado del PC en la notificación. [item] null conserva el actual.
+  bool get modoConnect => _destinoPc;
+
+  /// Hay acciones de PC vinculadas (la app ya reconectó con el PC).
+  bool get connectVinculado => _connect != null;
+
+  /// Restaura el destino persistido al arrancar el proceso, antes de que la
+  /// app reconecte: así un botón de medios temprano no suena en local.
+  void restaurarDestinoPc() => _entrarDestinoPc();
+
+  /// Pasa la sesión al PC con [delegado]. Idempotente: con el destino ya en el
+  /// PC solo renueva el delegado (p. ej. tras reconstruirse los providers).
+  void activarConnect(ConnectRemoto delegado) {
+    _connect = delegado;
+    _entrarDestinoPc();
+  }
+
+  void _entrarDestinoPc() {
+    final bool nuevo = !_destinoPc;
+    _destinoPc = true;
+    _ordenReproduccion++;
+    unawaited(_player?.pause());
+    final MediaItem? actual = mediaItem.value;
+    if (actual == null || actual.extras?['remoto'] != true) {
+      mediaItem.add(itemEsperaPc());
+    }
+    if (nuevo) {
+      _publicarEstadoPc(
+        playing: false,
+        position: Duration.zero,
+        procesando: AudioProcessingState.ready,
+      );
+      alCambiarDestino?.call(true);
+      _destinoCtrl.add(true);
+    }
+  }
+
+  /// Refleja el estado del PC en la notificación. [item] null (el PC no publicó
+  /// pista o no hay conexión) muestra el item de espera, nunca la pista local.
   void reflejarConnect({
     MediaItem? item,
     required bool playing,
     required Duration position,
     required int volumen,
   }) {
-    if (_connect == null) {
+    if (!_destinoPc) {
       return;
     }
+    final MediaItem nuevo = item ?? itemEsperaPc();
     final MediaItem? actual = mediaItem.value;
-    if (item != null &&
-        (actual?.id != item.id || actual?.artUri != item.artUri)) {
-      mediaItem.add(item);
+    if (actual?.id != nuevo.id ||
+        actual?.artUri != nuevo.artUri ||
+        actual?.artist != nuevo.artist) {
+      mediaItem.add(nuevo);
     }
-    playbackState.add(
-      playbackState.value.copyWith(
-        controls: <MediaControl>[
-          MediaControl.skipToPrevious,
-          if (playing) MediaControl.pause else MediaControl.play,
-          MediaControl.skipToNext,
-        ],
-        systemActions: const <MediaAction>{MediaAction.seek},
-        androidCompactActionIndices: const <int>[0, 1, 2],
-        processingState: AudioProcessingState.ready,
-        playing: playing,
-        updatePosition: position,
-        bufferedPosition: position,
-        speed: playing ? 1.0 : 0.0,
-      ),
+    _publicarEstadoPc(
+      playing: playing,
+      position: position,
+      procesando: AudioProcessingState.ready,
     );
     final int vol = volumen.clamp(0, 100);
     if (vol != _volumenRemoto) {
@@ -672,26 +811,69 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
         ),
       );
     }
+  }
+
+  void _publicarEstadoPc({
+    required bool playing,
+    required Duration position,
+    required AudioProcessingState procesando,
+  }) {
+    playbackState.add(
+      playbackState.value.copyWith(
+        controls: _botones(playing),
+        systemActions: <MediaAction>{if (_controles.buscar) MediaAction.seek},
+        androidCompactActionIndices: _compactos,
+        processingState: procesando,
+        playing: playing,
+        updatePosition: position,
+        bufferedPosition: position,
+        speed: playing ? 1.0 : 0.0,
+      ),
+    );
     _syncWidget(playing);
   }
 
-  /// Sale de Connect: vuelve la sesión local (volumen del teléfono) y la
-  /// notificación vuelve a reflejar el reproductor local.
+  /// Suelta las acciones del PC SIN cambiar de destino (el WebSocket o los
+  /// providers se están rehaciendo): las órdenes se descartan hasta el próximo
+  /// [activarConnect].
+  void soltarDelegadoConnect() => _connect = null;
+
+  /// Sale de Connect por decisión explícita de la persona («Este teléfono»):
+  /// vuelve la sesión local (volumen del teléfono) y la notificación vuelve a
+  /// reflejar el reproductor local.
   void desactivarConnect() {
-    if (_connect == null) {
+    if (!_destinoPc) {
       return;
     }
+    _destinoPc = false;
     _connect = null;
     _volumenRemoto = -1;
+    alCambiarDestino?.call(false);
+    _destinoCtrl.add(false);
     androidPlaybackInfo.add(LocalAndroidPlaybackInfo());
     final AudioPlayer? player = _player;
     final List<MediaItem> q = queue.value;
     final int? idx = player?.currentIndex;
     if (idx != null && idx >= 0 && idx < q.length) {
       mediaItem.add(q[idx]);
+    } else if (mediaItem.value?.extras?['remoto'] == true) {
+      mediaItem.add(null);
     }
     if (player != null) {
       _broadcastState(player.playbackEvent);
+    } else {
+      playbackState.add(
+        playbackState.value.copyWith(
+          controls: const <MediaControl>[
+            MediaControl.skipToPrevious,
+            MediaControl.play,
+            MediaControl.skipToNext,
+          ],
+          playing: false,
+          speed: 0,
+        ),
+      );
+      _syncWidget(false);
     }
   }
 
@@ -702,15 +884,16 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> androidSetRemoteVolume(int volumeIndex) async =>
-      _connect?.volumen(volumeIndex.clamp(0, 100));
+  Future<void> androidSetRemoteVolume(int volumeIndex) async {
+    if (_destinoPc) _connect?.volumen(volumeIndex.clamp(0, 100));
+  }
 
   @override
   Future<void> androidAdjustRemoteVolume(
     AndroidVolumeDirection direction,
   ) async {
     final ConnectRemoto? c = _connect;
-    if (c == null || _volumenRemoto < 0) {
+    if (!_destinoPc || c == null || _volumenRemoto < 0) {
       return;
     }
     // Paso de ~1/16 del rango, como las teclas de volumen del sistema.
@@ -736,8 +919,9 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> skipToQueueItem(int index) async =>
-      _player?.seek(Duration.zero, index: index);
+  Future<void> skipToQueueItem(int index) async {
+    if (!_destinoPc) await _player?.seek(Duration.zero, index: index);
+  }
 
   @override
   Future<void> stop() async {
@@ -821,16 +1005,14 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
 
   void _broadcastState(PlaybackEvent event) {
     final AudioPlayer? player = _player;
-    if (player == null || _connect != null) {
+    if (player == null || _destinoPc) {
       return;
     }
     final bool playing = player.playing || intercambiandoFuente;
     playbackState.add(
       playbackState.value.copyWith(
         controls: <MediaControl>[
-          MediaControl.skipToPrevious,
-          if (playing) MediaControl.pause else MediaControl.play,
-          MediaControl.skipToNext,
+          ..._botones(playing),
           if (esFavoritaActual != null)
             MediaControl.custom(
               androidIcon: esFavoritaActual!()
@@ -840,12 +1022,14 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
               name: 'favorito',
             ),
         ],
-        systemActions: const <MediaAction>{
-          MediaAction.seek,
-          MediaAction.seekForward,
-          MediaAction.seekBackward,
+        systemActions: <MediaAction>{
+          if (_controles.buscar) ...<MediaAction>{
+            MediaAction.seek,
+            MediaAction.seekForward,
+            MediaAction.seekBackward,
+          },
         },
-        androidCompactActionIndices: const <int>[0, 1, 2],
+        androidCompactActionIndices: _compactos,
         processingState: _mapProcessingState(player.processingState),
         playing: playing,
         updatePosition: player.position,
@@ -861,7 +1045,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
     'com.nbsound/widget',
   );
 
-  (String, String, String, bool, String?)? _estadoWidget;
+  (String, String, String, bool, String?, bool)? _estadoWidget;
 
   Future<void> _syncWidget(bool isPlaying) async {
     if (kIsWeb || !Platform.isAndroid) return;
@@ -872,6 +1056,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
       item?.album ?? '',
       isPlaying,
       item?.artUri?.toString(),
+      _destinoPc,
     );
     if (datos == _estadoWidget) return;
     _estadoWidget = datos;
@@ -882,9 +1067,51 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
         'album': datos.$3,
         'isPlaying': datos.$4,
         'artUri': datos.$5,
+        'enPc': datos.$6,
       });
     } catch (_) {
       if (_estadoWidget == datos) _estadoWidget = null;
+    }
+  }
+
+  (int, int, int, int, int, int, int)? _temaWidget;
+
+  /// Paleta del tema activo de la suite para los widgets de la pantalla de
+  /// inicio (ARGB). Los widgets se pintan con el mismo tema que la app.
+  Future<void> sincronizarTemaWidget({
+    required int fondo,
+    required int superficie,
+    required int superficieAlta,
+    required int texto,
+    required int textoSec,
+    required int acento,
+    required int tinta,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    final tema = (
+      fondo,
+      superficie,
+      superficieAlta,
+      texto,
+      textoSec,
+      acento,
+      tinta,
+    );
+    if (tema == _temaWidget) return;
+    _temaWidget = tema;
+    try {
+      await _widgetChannel
+          .invokeMethod<void>('updateWidgetTheme', <String, int>{
+            'bg': fondo,
+            'surface': superficie,
+            'surfaceHigh': superficieAlta,
+            'text': texto,
+            'textSec': textoSec,
+            'accent': acento,
+            'ink': tinta,
+          });
+    } catch (_) {
+      if (_temaWidget == tema) _temaWidget = null;
     }
   }
 
@@ -892,6 +1119,10 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
     try {
       final AudioSession session = await AudioSession.instance;
       await session.configure(const AudioSessionConfiguration.music());
+      // Solo se reanuda tras una interrupción lo que esta interrupción pausó:
+      // antes el fin de cualquier interrupción (una llamada, otra app) hacía
+      // sonar el teléfono aunque estuviera en pausa por el traspaso al PC.
+      bool reanudarAlTerminar = false;
       session.interruptionEventStream.listen((AudioInterruptionEvent event) {
         if (event.begin) {
           switch (event.type) {
@@ -900,6 +1131,8 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
               _aplicarVolumen();
             case AudioInterruptionType.pause:
             case AudioInterruptionType.unknown:
+              reanudarAlTerminar =
+                  reanudarAlTerminar || (player.playing && !_destinoPc);
               player.pause();
           }
         } else {
@@ -908,9 +1141,10 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
               _atenuacionSistema = 1.0;
               _aplicarVolumen();
             case AudioInterruptionType.pause:
-              player.play();
+              if (reanudarAlTerminar && !_destinoPc) player.play();
+              reanudarAlTerminar = false;
             case AudioInterruptionType.unknown:
-              break;
+              reanudarAlTerminar = false;
           }
         }
       });

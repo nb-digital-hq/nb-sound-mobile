@@ -19,6 +19,7 @@ import '../../library/application/library_providers.dart';
 import '../../offline/application/download_providers.dart';
 import '../../offline/data/download_repository.dart';
 import '../../offline/data/offline_store.dart';
+import '../../radio/domain/vivo.dart';
 import '../../sync/application/remote_media_provider.dart';
 import '../../sync/application/sync_controller.dart';
 import 'actuacion.dart';
@@ -136,6 +137,7 @@ class PlayerState {
     this.karaoke = false,
     this.reproduccion = 0,
     this.velocidad = 1.0,
+    this.capituloDj = 0,
   });
 
   factory PlayerState.initial() => const PlayerState(
@@ -175,6 +177,10 @@ class PlayerState {
   /// Velocidad de reproducción (1.0 = normal).
   final double velocidad;
 
+  /// En una actuación del DJ Privado, la canción que manda ahora (su id del
+  /// catálogo); 0 fuera de una actuación o si aún no se sabe.
+  final int capituloDj;
+
   Pista? get current =>
       (index >= 0 && index < queue.length) ? queue[index] : null;
 
@@ -201,6 +207,7 @@ class PlayerState {
     bool? karaoke,
     int? reproduccion,
     double? velocidad,
+    int? capituloDj,
   }) {
     final List<Pista> siguienteCola = queue ?? this.queue;
     final int siguienteIndice = index ?? this.index;
@@ -225,6 +232,7 @@ class PlayerState {
       karaoke: karaoke ?? this.karaoke,
       reproduccion: reproduccion ?? this.reproduccion,
       velocidad: velocidad ?? this.velocidad,
+      capituloDj: capituloDj ?? this.capituloDj,
     );
   }
 }
@@ -278,6 +286,14 @@ class PlayerController extends Notifier<PlayerState> {
     };
     // Botón de favorito en la notificación/lockscreen: estado y toggle de la pista
     // en curso. Se refresca cuando cambian los favoritos (o la pista).
+    // Anterior y siguiente del sistema en una actuación: entre sus canciones.
+    _handler.saltoPropio = (int paso) {
+      if (!_enActuacion) {
+        return false;
+      }
+      paso > 0 ? siguiente() : anterior();
+      return true;
+    };
     _handler.esFavoritaActual = () {
       final int? id = state.current?.id;
       if (id == null) {
@@ -353,7 +369,12 @@ class PlayerController extends Notifier<PlayerState> {
       ref.read(syncStateDaoProvider).setValor(clave, valor);
 
   // ── Comandos ─────────────────────────────────────────────────────────────
-  Future<void> reproducir(List<Pista> pistas, int index) async {
+  Future<void> reproducir(
+    List<Pista> pistas,
+    int index, {
+    Duration desde = Duration.zero,
+    bool autoPlay = true,
+  }) async {
     if (pistas.isEmpty || !esActuacion(pistas[index].id)) {
       _capitulos = const <CapituloDj>[];
     }
@@ -367,13 +388,19 @@ class PlayerController extends Notifier<PlayerState> {
     state = state.copyWith(
       queue: pistas,
       index: index,
+      position: desde,
       karaoke: false,
       reproduccion: state.reproduccion + 1,
     );
     _lastRecordedIndex = null;
     _enCola = 0;
     _cancelarSalto();
-    await _handler.loadQueue(fuentes, index);
+    await _handler.loadQueue(
+      fuentes,
+      index,
+      initialPosition: desde,
+      autoPlay: autoPlay,
+    );
     _registrarHistorial(index);
     guardarSesion();
   }
@@ -493,9 +520,14 @@ class PlayerController extends Notifier<PlayerState> {
     _handler.remote = ref.read(remoteMediaProvider);
     final List<Pista> fuentes = await _resolverFuentes(<Pista>[pista]);
     _handler.karaokeId = null;
+    // En pausa el motor no avisa de su posición: la barra la toma de aquí.
+    final Duration inicio = Duration(
+      milliseconds: (posicionSeg * 1000).round().clamp(0, 1 << 31),
+    );
     state = state.copyWith(
       queue: <Pista>[pista],
       index: 0,
+      position: inicio,
       karaoke: false,
       reproduccion: state.reproduccion + 1,
     );
@@ -505,9 +537,7 @@ class PlayerController extends Notifier<PlayerState> {
     await _handler.loadQueue(
       fuentes,
       0,
-      initialPosition: Duration(
-        milliseconds: (posicionSeg * 1000).round().clamp(0, 1 << 31),
-      ),
+      initialPosition: inicio,
       autoPlay: reproducir,
     );
     _registrarHistorial(0);
@@ -541,9 +571,14 @@ class PlayerController extends Notifier<PlayerState> {
     _handler.remote = ref.read(remoteMediaProvider);
     final List<Pista> fuentes = await _resolverFuentes(m.pistas);
     _handler.karaokeId = null;
+    // En pausa el motor no avisa de su posición: la barra la toma de aquí.
+    final Duration inicio = Duration(
+      milliseconds: (posicionSeg * 1000).round().clamp(0, 1 << 31),
+    );
     state = state.copyWith(
       queue: m.pistas,
       index: m.index,
+      position: inicio,
       karaoke: false,
       reproduccion: state.reproduccion + 1,
     );
@@ -553,13 +588,44 @@ class PlayerController extends Notifier<PlayerState> {
     await _handler.loadQueue(
       fuentes,
       m.index,
-      initialPosition: Duration(
-        milliseconds: (posicionSeg * 1000).round().clamp(0, 1 << 31),
-      ),
+      initialPosition: inicio,
       autoPlay: reproducir,
     );
     _registrarHistorial(m.index);
     guardarSesion();
+  }
+
+  /// Radio en vivo: una emisora de internet como única pista de la cola. Su id
+  /// es negativo y propio (`idDeReproduccionVivo`): nunca va al PC ni al
+  /// historial. La URL ya pasó por la puerta de red (`PermisosRed`).
+  Future<void> reproducirEnVivo({
+    required String uuid,
+    required String nombre,
+    required String url,
+    required String detalle,
+  }) async {
+    final Pista pista = Pista(
+      id: idDeReproduccionVivo(uuid),
+      titulo: nombre,
+      artistaNombre: detalle,
+      duracionSeg: 0,
+      syncVersion: 0,
+      origen: 'local',
+      verificada: true,
+      audioPath: url,
+    );
+    _capitulos = const <CapituloDj>[];
+    _handler.karaokeId = null;
+    state = state.copyWith(
+      queue: <Pista>[pista],
+      index: 0,
+      karaoke: false,
+      reproduccion: state.reproduccion + 1,
+    );
+    _lastRecordedIndex = null;
+    _enCola = 0;
+    _cancelarSalto();
+    await _handler.loadQueue(<Pista>[pista], 0);
   }
 
   // ── Manipulación de cola () ────────────────────────────────
@@ -685,7 +751,14 @@ class PlayerController extends Notifier<PlayerState> {
   /// Reproduce la actuación de una playlist del DJ Privado desde la canción
   /// [capitulo]: su descarga si la revisión vigente está en el teléfono, y si no
   /// por streaming desde el PC. Suena como un solo audio con sus mezclas.
-  Future<void> reproducirActuacion(Playlist pl, {int capitulo = 0}) async {
+  /// [enCancion] es lo que esa canción ya llevaba oyéndose (la sesión que
+  /// sonaba en el PC); sin [reproducir], queda en pausa.
+  Future<void> reproducirActuacion(
+    Playlist pl, {
+    int capitulo = 0,
+    Duration enCancion = Duration.zero,
+    bool reproducir = true,
+  }) async {
     if (!actuacionLista(pl)) {
       return;
     }
@@ -696,10 +769,34 @@ class PlayerController extends Notifier<PlayerState> {
     );
     _capitulos = capitulosDe(pl);
     _capituloApuntado = -1;
-    await reproducir(<Pista>[pista], 0);
-    if (capitulo > 0 && capitulo < _capitulos.length) {
-      _handler.seek(_capitulos[capitulo].inicio);
+    state = state.copyWith(capituloDj: 0);
+    final Duration inicio = capitulo > 0 && capitulo < _capitulos.length
+        ? _capitulos[capitulo].inicio
+        : Duration.zero;
+    await this.reproducir(
+      <Pista>[pista],
+      0,
+      desde: inicio + enCancion,
+      autoPlay: reproducir,
+    );
+  }
+
+  /// La canción de la actuación que manda ahora; `null` fuera de una actuación.
+  CapituloDj? get capituloActual =>
+      _enActuacion ? _capitulos[capituloEn(_capitulos, state.position)] : null;
+
+  /// Por dónde va la actuación que suena: la canción que manda (su posición
+  /// en la sesión) y cuánto lleva oyéndose. `null` fuera de una actuación.
+  ({int posicion, double enCancionSeg})? puntoDeActuacion() {
+    if (!_enActuacion) {
+      return null;
     }
+    final CapituloDj c = _capitulos[capituloEn(_capitulos, state.position)];
+    final Duration oida = state.position - c.inicio;
+    return (
+      posicion: c.posicion,
+      enCancionSeg: oida.isNegative ? 0 : oida.inMilliseconds / 1000.0,
+    );
   }
 
   void siguiente() {
@@ -1094,6 +1191,7 @@ class PlayerController extends Notifier<PlayerState> {
       if (k != _capituloApuntado) {
         _capituloApuntado = k;
         final int pista = _capitulos[k].pistaId;
+        state = state.copyWith(capituloDj: pista);
         if (pista > 0) {
           unawaited(_history.registrarReproduccion(pista));
         }
@@ -1129,8 +1227,9 @@ class PlayerController extends Notifier<PlayerState> {
     }
     _lastRecordedIndex = index;
     final Pista p = state.queue[index];
-    // Una actuación no es una canción del catálogo: cuentan sus capítulos.
-    if (esActuacion(p.id)) {
+    // Una actuación no es una canción del catálogo: cuentan sus capítulos. Una
+    // emisora en vivo tampoco.
+    if (esActuacion(p.id) || esIdVivo(p.id)) {
       return;
     }
     unawaited(_history.registrarReproduccion(p.id));

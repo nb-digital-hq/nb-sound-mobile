@@ -34,6 +34,10 @@ class SyncStateDao extends DatabaseAccessor<AppDatabase>
   /// Modo de repetición del reproductor (estado global: `off`/`one`/`all`).
   static const String kRepeticion = 'repeticion';
 
+  /// Destino de reproducción de la sesión de sistema (`pc` o `telefono`): al
+  /// reabrir con el PC como destino, la notificación sigue controlando el PC.
+  static const String kDestino = 'destino_reproduccion';
+
   /// Sesión del reproductor persistida (JSON: ids de la cola + índice + posición
   /// en ms), para restaurar "lo que sonaba" al reabrir la app.
   static const String kSesion = 'sesion_repro';
@@ -72,7 +76,10 @@ class SyncStateDao extends DatabaseAccessor<AppDatabase>
 
   /// Pestaña principal activa (índice de rama, `'0'`..`'3'`) y sub-sección de
   /// Biblioteca (`albumes`/`artistas`/`pistas`): se restauran al reabrir.
-  static const String kPestanaPrincipal = 'pestana_principal';
+  // v2: desde la 1.1.0 las pestañas son Inicio, Biblioteca, Playlists, Radio y
+  // Fiesta; la clave nueva evita reabrir una pestaña equivocada con el índice
+  // guardado por el orden anterior.
+  static const String kPestanaPrincipal = 'pestana_principal_v2';
   static const String kSubBiblioteca = 'sub_biblioteca';
 
   /// Posiciones de scroll de las listas principales (JSON: clave → píxeles).
@@ -94,6 +101,22 @@ class SyncStateDao extends DatabaseAccessor<AppDatabase>
       into(syncEstado).insertOnConflictUpdate(
         SyncEstadoCompanion.insert(clave: clave, valor: valor),
       );
+
+  /// Marca de la reparación única de las tumbas (ver `SyncRepository`).
+  static const String kReparacionTumbas = 'reparacion_tumbas_1';
+
+  /// Claves que versiones anteriores guardaban y ya nada lee: la pestaña con
+  /// el orden de la barra de 1.0, el barrido del dial (hoy, la estática) y el
+  /// enlace de la fiesta (la sesión ya no se guarda).
+  static const List<String> kClavesRetiradas = <String>[
+    'pestana_principal',
+    'radio_barrido',
+    'fiesta_url',
+  ];
+
+  /// Borra [kClavesRetiradas]; si no existen, no hace nada.
+  Future<void> borrarRetiradas() =>
+      (delete(syncEstado)..where((t) => t.clave.isIn(kClavesRetiradas))).go();
 
   Future<int> getUltimaSyncVersion() async =>
       int.tryParse(await getValor(kUltimaSyncVersion) ?? '') ?? 0;

@@ -3,9 +3,37 @@ import 'package:flutter/foundation.dart';
 /// Una línea de letra sincronizada: marca de tiempo + texto.
 @immutable
 class LyricsLine {
-  const LyricsLine(this.time, this.text);
+  const LyricsLine(this.time, this.text, [this.segunda = '']);
   final Duration time;
   final String text;
+
+  /// Lo que va debajo en el modo bilingüe: la traducción o, si no hay, la
+  /// romanización que preparó el PC. Vacía si no hay nada.
+  final String segunda;
+}
+
+/// Las segundas líneas del modo bilingüe (`bilingual_source`,
+/// `translated_lines`, `romanized_lines`): la traducción manda sobre la
+/// romanización, como en el PC. Null si no hay ninguna.
+List<String>? segundasLineas(Object? traducidas, Object? romanizadas) {
+  List<String>? lista(Object? v) => v is List
+      ? <String>[for (final Object? x in v) x is String ? x.trim() : '']
+      : null;
+  final List<String>? t = lista(traducidas);
+  final List<String>? r = lista(romanizadas);
+  if (t == null && r == null) {
+    return null;
+  }
+  final int n = t != null && r != null
+      ? (t.length > r.length ? t.length : r.length)
+      : (t ?? r)!.length;
+  final List<String> out = <String>[
+    for (int i = 0; i < n; i++)
+      t != null && i < t.length && t[i].isNotEmpty
+          ? t[i]
+          : (r != null && i < r.length ? r[i] : ''),
+  ];
+  return out.any((String x) => x.isNotEmpty) ? out : null;
 }
 
 /// Una palabra de una letra preparada en el PC (docs/architecture/pc-contract.md
@@ -112,7 +140,16 @@ class Lyrics {
     String? plainLyrics,
     Object? timedLyrics,
     bool instrumental = false,
+    String? bilingualSource,
+    Object? translatedLines,
+    Object? romanizedLines,
   }) {
+    final List<String>? segundas = segundasLineas(
+      translatedLines,
+      romanizedLines,
+    );
+    String seg(int i) =>
+        segundas != null && i >= 0 && i < segundas.length ? segundas[i] : '';
     final LetraConTiempos? t = LetraConTiempos.desdeContrato(timedLyrics);
     if (t != null) {
       final List<LyricsLine> lineas = <LyricsLine>[];
@@ -127,6 +164,7 @@ class Lyrics {
           LyricsLine(
             inicio,
             t.lineas[i].map((PalabraTiempo p) => p.texto).join(' '),
+            bilingualSource == 'timed' ? seg(i) : '',
           ),
         );
         palabras.add(t.lineas[i]);
@@ -145,7 +183,10 @@ class Lyrics {
       }
     }
     return Lyrics(
-      synced: parseLrc(syncedLyrics ?? ''),
+      synced: parseLrc(
+        syncedLyrics ?? '',
+        segundas: bilingualSource == 'synced' ? segundas : null,
+      ),
       plain: (plainLyrics ?? '').trim(),
       instrumental: instrumental,
     );
@@ -156,6 +197,9 @@ class Lyrics {
     plainLyrics: json['plain_lyrics'] as String?,
     timedLyrics: json['timed_lyrics'],
     instrumental: json['instrumental'] == true,
+    bilingualSource: json['bilingual_source'] as String?,
+    translatedLines: json['translated_lines'],
+    romanizedLines: json['romanized_lines'],
   );
 
   final List<LyricsLine> synced;
@@ -176,6 +220,42 @@ class Lyrics {
   final Map<String, dynamic>? crudo;
 
   bool get hasSynced => synced.isNotEmpty;
+
+  /// La misma letra con sus tiempos en otro reloj: dentro de la actuación del DJ,
+  /// el de la actuación. No es para guardar: [crudo] sigue en el de la canción.
+  Lyrics conReloj(Duration Function(Duration) en) {
+    Duration? quiza(Duration? d) => d == null ? null : en(d);
+    List<List<PalabraTiempo>>? todas(List<List<PalabraTiempo>>? ls) =>
+        ls == null
+        ? null
+        : <List<PalabraTiempo>>[
+            for (final List<PalabraTiempo> l in ls)
+              <PalabraTiempo>[
+                for (final PalabraTiempo p in l)
+                  PalabraTiempo(
+                    p.texto,
+                    quiza(p.inicio),
+                    quiza(p.fin),
+                    p.mascara,
+                  ),
+              ],
+          ];
+    return Lyrics(
+      synced: <LyricsLine>[
+        for (final LyricsLine l in synced)
+          LyricsLine(en(l.time), l.text, l.segunda),
+      ],
+      plain: plain,
+      palabras: todas(palabras),
+      tapables: todas(tapables),
+      fines: <Duration?>[for (final Duration? f in fines) quiza(f)],
+      instrumental: instrumental,
+      crudo: crudo,
+    );
+  }
+
+  /// Hay algo que mostrar en el modo bilingüe.
+  bool get bilingue => synced.any((LyricsLine l) => l.segunda.isNotEmpty);
   bool get porPalabra => palabras != null;
   bool get isEmpty => synced.isEmpty && plain.isEmpty && !instrumental;
 
@@ -187,7 +267,35 @@ class Lyrics {
     'plain_lyrics': plain,
     if (crudo != null) 'timed_lyrics': crudo,
     'instrumental': instrumental,
+    // Las segundas líneas viajan alineadas con las líneas guardadas.
+    if (bilingue) ...<String, dynamic>{
+      'bilingual_source': crudo != null ? 'timed' : 'synced',
+      'translated_lines': _segundasCache(),
+    },
   };
+
+  List<String> _segundasCache() {
+    if (crudo == null) {
+      return <String>[
+        for (final LyricsLine l in synced)
+          if (l.text.isNotEmpty) l.segunda,
+      ];
+    }
+    // Con letra preparada, por índice de `timed_lyrics.lineas` (las líneas sin
+    // inicio no están en [synced]).
+    final LetraConTiempos? t = LetraConTiempos.desdeContrato(crudo);
+    final List<String> out = <String>[];
+    int k = 0;
+    for (int i = 0; i < (t?.lineas.length ?? 0); i++) {
+      if (t!.inicios[i] == null) {
+        out.add('');
+      } else {
+        out.add(k < synced.length ? synced[k].segunda : '');
+        k++;
+      }
+    }
+    return out;
+  }
 
   /// La palabra que suena en la línea [linea] en [position], o -1.
   int palabraActiva(int linea, Duration position) {
@@ -238,17 +346,28 @@ final RegExp _lrcTag = RegExp(r'\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]');
 
 /// Parsea LRC a líneas ordenadas por tiempo. Soporta múltiples marcas por línea
 /// (`[t1][t2] texto`) e ignora etiquetas de metadatos (`[ar:...]`, `[ti:...]`).
-List<LyricsLine> parseLrc(String lrc) {
+///
+/// [segundas] (modo bilingüe) va alineada con las líneas con texto, en el
+/// orden del archivo.
+List<LyricsLine> parseLrc(String lrc, {List<String>? segundas}) {
   if (lrc.trim().isEmpty) {
     return const <LyricsLine>[];
   }
   final List<LyricsLine> out = <LyricsLine>[];
+  int conTexto = 0;
   for (final String raw in lrc.split('\n')) {
     final Iterable<RegExpMatch> tags = _lrcTag.allMatches(raw);
     if (tags.isEmpty) {
       continue;
     }
     final String text = raw.replaceAll(_lrcTag, '').trim();
+    String segunda = '';
+    if (text.isNotEmpty) {
+      if (segundas != null && conTexto < segundas.length) {
+        segunda = segundas[conTexto];
+      }
+      conTexto++;
+    }
     for (final RegExpMatch m in tags) {
       final int min = int.parse(m.group(1)!);
       final int sec = int.parse(m.group(2)!);
@@ -264,6 +383,7 @@ List<LyricsLine> parseLrc(String lrc) {
         LyricsLine(
           Duration(minutes: min, seconds: sec, milliseconds: ms),
           text,
+          segunda,
         ),
       );
     }

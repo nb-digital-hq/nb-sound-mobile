@@ -110,7 +110,7 @@ class Playlists extends Table {
   IntColumn get djBytes => integer().nullable()();
   RealColumn get djDuracionSeg => real().nullable()();
 
-  /// JSON con los capítulos (`pista_id`, `posicion`, `inicio_seg`, `manda_seg`).
+  /// JSON con los capítulos (`pista_id`, `posicion`, `inicio_seg`, `manda_seg`, `mapa`).
   TextColumn get djCapitulos => text().withDefault(const Constant('[]'))();
   BoolColumn get contenidoEditable =>
       boolean().withDefault(const Constant(true))();

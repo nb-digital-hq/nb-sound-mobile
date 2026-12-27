@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/duration_format.dart';
+import '../theme/nb_estilo.dart';
 import '../theme/nb_colors.dart';
 import '../theme/nb_theme.dart';
 import 'app_icons.dart';
@@ -61,7 +62,7 @@ class TrackRow extends StatelessWidget {
 
     final Widget fila = InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(context.estilo.radioControl),
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: compact ? 7 : 8, horizontal: 4),
         child: Row(

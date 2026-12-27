@@ -11,6 +11,8 @@ abstract final class AppIcons {
   static const IconData library = Icons.library_music_outlined;
   static const IconData note = Icons.queue_music_outlined;
   static const IconData list = Icons.list_rounded;
+  static const IconData radio = Icons.radio_outlined;
+  static const IconData fiesta = Icons.celebration_outlined;
 
   // Controles de reproducción.
   static const IconData play = Icons.play_arrow_rounded;
@@ -28,6 +30,7 @@ abstract final class AppIcons {
   static const IconData escudoTodas = Icons.shield_rounded;
   static const IconData candado = Icons.lock_outline_rounded;
   static const IconData lyrics = Icons.lyrics_outlined;
+  static const IconData traducir = Icons.translate_rounded;
 
   // Favoritos / valoración.
   static const IconData heart = Icons.favorite_border_rounded;
@@ -79,11 +82,28 @@ abstract final class AppIcons {
   static const IconData bell = Icons.notifications_none_rounded;
   static const IconData globe = Icons.public_rounded;
   static const IconData info = Icons.info_outline_rounded;
+  static const IconData layout = Icons.dashboard_outlined;
+  static const IconData link = Icons.link_rounded;
+  static const IconData salir = Icons.logout_rounded;
+  static const IconData compartir = Icons.ios_share_rounded;
+  static const IconData pegar = Icons.content_paste_rounded;
+
+  // Reacciones del Modo fiesta (mismo orden que el PC).
+  static const IconData aplauso = Icons.back_hand_outlined;
+  static const IconData fuego = Icons.local_fire_department_outlined;
+  static const IconData corazon = Icons.favorite_border_rounded;
+  static const IconData risa = Icons.sentiment_very_satisfied_outlined;
+  static const IconData juego = Icons.extension_outlined;
+  static const IconData antena = Icons.cell_tower_rounded;
+  static const IconData dj = Icons.headphones_rounded;
+  static const IconData mashup = Icons.call_merge_rounded;
 
   // Modos de visualización (lista / cuadrícula).
   static const IconData viewList = Icons.view_list_rounded;
   static const IconData viewGridSmall = Icons.grid_view_rounded;
   static const IconData viewGrid = Icons.grid_on_rounded;
+  static const IconData viewGridLarge = Icons.window_outlined;
+  static const IconData viewMosaico = Icons.view_comfy_rounded;
   static const IconData image = Icons.image_outlined;
   static const IconData palette2 = Icons.color_lens_outlined;
 

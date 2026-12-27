@@ -6,6 +6,7 @@ import '../../../shared/theme/nb_colors.dart';
 import '../../../shared/theme/nb_theme.dart';
 import '../../../shared/widgets/app_icons.dart';
 import '../../../shared/widgets/sub_header.dart';
+import '../../radio/presentation/radio_screen.dart';
 
 /// Privacidad: categoría propia de Configuración (contrato de la suite). La app
 /// no tiene interruptores que ofrecer aquí porque no envía nada por su cuenta:
@@ -43,6 +44,24 @@ class PrivacidadScreen extends StatelessWidget {
               titulo: tr('Tu música local no se envía'),
               texto: tr(
                 'La música guardada en este dispositivo nunca se sube al PC.',
+              ),
+            ),
+            _Punto(
+              icon: AppIcons.wifi,
+              titulo: tr('Radio en vivo, solo si la activas'),
+              texto: tr(
+                'Buscar emisoras usa el directorio abierto Radio Browser y escuchar una emisora conecta con su servidor. Los dos están apagados de fábrica.',
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: RedRadioInterruptores(),
+            ),
+            _Punto(
+              icon: AppIcons.sparkles,
+              titulo: tr('NB Hub, en este mismo teléfono'),
+              texto: tr(
+                'El tablero y la continuidad se comparten solo con NB Hub instalado aquí y firmado igual que NB Sound. NB Hub los lleva a tu PC cifrados por tu red local.',
               ),
             ),
             if (actualizadorDirecto)

@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#64081D</color>
+    <!-- Widgets: tema predeterminado de NB Sound (Terciopelo Borgoña). En
+         Android 11 y anteriores no existían estos colores y los widgets no
+         podían cargarse; en ejecución se sustituyen por el tema activo. -->
+    <color name="widget_bg">#FF140B0E</color>
+    <color name="widget_card_bg">#FF1E1115</color>
+    <color name="widget_surface_variant">#FF2D1920</color>
+    <color name="widget_accent">#FFEA6D82</color>
+    <color name="widget_accent_container">#FF64081D</color>
+    <color name="widget_text_primary">#FFF7EEF0</color>
+    <color name="widget_text_secondary">#FFCCB5BC</color>
+    <color name="widget_icon_tint">#FFF7EEF0</color>
 </resources>

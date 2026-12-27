@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../local_media/application/local_media_mapper.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +9,7 @@ import '../../../../core/di/providers.dart';
 import '../../../../data/db/daos/sync_state_dao.dart';
 import '../../../../data/db/database.dart';
 import '../../../../shared/theme/nb_colors.dart';
+import '../../../../shared/theme/nb_tokens.dart';
 import '../../../../shared/theme/nb_theme.dart';
 import '../../../../shared/util/responsive.dart';
 import '../../../../shared/widgets/app_icons.dart';
@@ -41,7 +44,17 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   @override
   void initState() {
     super.initState();
-    // La sub-sección elegida la última vez (persistida en `SyncEstado`).
+    // La sub-sección elegida la última vez: ya leída al arrancar (sin salto) o,
+    // sin precarga, leída al vuelo.
+    final Map<String, String?>? pre = ref.read(preferenciasVistaProvider);
+    if (pre != null) {
+      _sub =
+          _Sub.values
+              .where((_Sub s) => s.name == pre[SyncStateDao.kSubBiblioteca])
+              .firstOrNull ??
+          _Sub.albumes;
+      return;
+    }
     ref.read(syncStateDaoProvider).getValor(SyncStateDao.kSubBiblioteca).then((
       String? v,
     ) {
@@ -57,6 +70,8 @@ class _BibliotecaScreenState extends ConsumerState<BibliotecaScreen> {
   void _elegir(_Sub s) {
     _elegidaAMano = true;
     setState(() => _sub = s);
+    // Al volver a la pestaña en esta sesión se reconstruye con la última.
+    ref.read(preferenciasVistaProvider)?[SyncStateDao.kSubBiblioteca] = s.name;
     ref
         .read(syncStateDaoProvider)
         .setValor(SyncStateDao.kSubBiblioteca, s.name)
@@ -139,8 +154,10 @@ class _SinResultados extends StatelessWidget {
 ) {
   final int base = gridColumns(MediaQuery.sizeOf(context).width);
   return switch (m) {
+    LibraryViewMode.gridGrande => (cols: math.max(1, base - 1), aspect: 0.8),
     LibraryViewMode.gridMediana => (cols: base, aspect: 0.74),
     LibraryViewMode.gridPequena => (cols: base + 2, aspect: 0.74),
+    LibraryViewMode.mosaico => (cols: base + 1, aspect: 1),
     LibraryViewMode.lista => (cols: 1, aspect: 1),
   };
 }
@@ -213,16 +230,20 @@ Widget _grid(
   Widget Function(int) itemBuilder,
 ) {
   final ({int cols, double aspect}) g = _gridParams(context, vista);
-  return GridView.builder(
-    padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: g.cols,
-      mainAxisSpacing: 18,
-      crossAxisSpacing: 16,
-      childAspectRatio: g.aspect,
+  final bool mosaico = vista == LibraryViewMode.mosaico;
+  return SoloPortadas(
+    activo: mosaico,
+    child: GridView.builder(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: g.cols,
+        mainAxisSpacing: mosaico ? NbSpace.xs : 18,
+        crossAxisSpacing: mosaico ? NbSpace.xs : 16,
+        childAspectRatio: g.aspect,
+      ),
+      itemCount: count,
+      itemBuilder: (BuildContext context, int i) => itemBuilder(i),
     ),
-    itemCount: count,
-    itemBuilder: (BuildContext context, int i) => itemBuilder(i),
   );
 }
 

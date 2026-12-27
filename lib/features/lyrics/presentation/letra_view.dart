@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/theme/nb_colors.dart';
+import '../../../shared/theme/nb_tokens.dart';
 import '../../../shared/theme/nb_theme.dart';
 import '../../../shared/util/responsive.dart';
 import '../../player/application/player_controller.dart';
@@ -12,8 +13,11 @@ import '../../remote_control/application/remote_controller.dart';
 import '../../../core/di/providers.dart';
 import '../../../data/db/database.dart';
 import '../application/lyrics_providers.dart';
+import '../application/modo_letra.dart';
 import '../application/modos.dart';
+import 'letra_modos_view.dart';
 import '../data/lyrics_models.dart';
+import '../../player/application/actuacion.dart';
 import '../data/lyrics_repository.dart';
 import '../../../core/i18n/i18n.dart';
 
@@ -21,13 +25,22 @@ import '../../../core/i18n/i18n.dart';
 /// sincronizada con la línea activa resaltada y auto-scroll; cae a texto plano,
 /// y a estados claros cuando no hay letra o no hay PC. Incluye el toggle Karaoke.
 class LetraView extends ConsumerWidget {
-  const LetraView({super.key, required this.pistaId, this.remota = false});
+  const LetraView({
+    super.key,
+    required this.pistaId,
+    this.remota = false,
+    this.capitulo,
+  });
 
   final int pistaId;
 
   /// True en Connect ("Mi PC"): sincroniza con la posición que publica el PC y
   /// tocar una línea salta en el PC.
   final bool remota;
+
+  /// La canción dentro de la actuación del DJ que suena: su letra se sigue en el
+  /// reloj de la actuación.
+  final CapituloDj? capitulo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,12 +64,19 @@ class LetraView extends ConsumerWidget {
       data: (ResultadoLetra r) {
         final Lyrics? lyrics = r.lyrics;
         switch (r.estado) {
+          case EstadoLetra.sincronizada when capitulo?.mapa.isEmpty ?? false:
+            return _message(
+              c,
+              tr('Sincroniza con tu PC para seguir la letra en esta sesión.'),
+            );
           case EstadoLetra.sincronizada:
             // Una lista por pista: al cambiar de canción empieza de cero, pero
             // para la misma pista el estado (scroll) sobrevive a las recargas.
             return LetraSincronizada(
               key: ValueKey<int>(pistaId),
-              lyrics: lyrics!,
+              lyrics: capitulo == null
+                  ? lyrics!
+                  : lyrics!.conReloj(capitulo!.enActuacion),
               remota: remota,
             );
           case EstadoLetra.desconocida:
@@ -181,6 +201,7 @@ class _LetraSincronizadaState extends ConsumerState<LetraSincronizada> {
   int _lastActive = -1;
   double _lastViewport = -1;
   double _itemExtent = 58;
+  double _lastExtent = 58;
 
   @override
   void dispose() {
@@ -221,7 +242,12 @@ class _LetraSincronizadaState extends ConsumerState<LetraSincronizada> {
       Bp.medium => 1.5,
       Bp.expanded => 2.0,
     };
-    _itemExtent = 58 * escala;
+    final ModoLetra modo = ref.watch(modoLetraProvider);
+    final bool enfasis = modo == ModoLetra.enfasis;
+    // Énfasis, como en el PC: cada verso tiene sitio para la línea activa
+    // enorme; el resto se encoge y casi desaparece (cambia escala y opacidad,
+    // nunca el alto: la lista no se recoloca a cada verso).
+    _itemExtent = 58 * escala * (enfasis ? 1.9 : 1);
     final int? tapar = widget.remota
         ? null
         : ref.watch(
@@ -230,6 +256,62 @@ class _LetraSincronizadaState extends ConsumerState<LetraSincronizada> {
             ),
           );
 
+    // Bilingüe sin nada que poner debajo se ve como el clásico, con un aviso.
+    final bool bilingue = modo == ModoLetra.bilingue && lyrics.bilingue;
+    if (modo != ModoLetra.clasico &&
+        modo != ModoLetra.enfasis &&
+        modo != ModoLetra.bilingue) {
+      return Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: LetraEnfocada(
+              key: ValueKey<ModoLetra>(modo),
+              lyrics: lyrics,
+              modo: modo,
+              remota: widget.remota,
+            ),
+          ),
+          const Positioned(top: 0, right: 0, child: BotonesLetra()),
+        ],
+      );
+    }
+    return Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: _lista(c, lyrics, active, escala, tapar, enfasis, bilingue),
+        ),
+        if (modo == ModoLetra.bilingue && !lyrics.bilingue)
+          Positioned(
+            top: 0,
+            left: NbSpace.s,
+            right: 96,
+            child: Text(
+              tr(
+                'Esta letra aún no tiene traducción. Tradúcela en NB Sound de tu PC y sincroniza.',
+              ),
+              maxLines: 2,
+              style: TextStyle(
+                fontFamily: NbFonts.ui,
+                fontSize: 12,
+                height: 1.35,
+                color: c.text3,
+              ),
+            ),
+          ),
+        const Positioned(top: 0, right: 0, child: BotonesLetra()),
+      ],
+    );
+  }
+
+  Widget _lista(
+    NbColors c,
+    Lyrics lyrics,
+    int active,
+    double escala,
+    int? tapar,
+    bool enfasis,
+    bool bilingue,
+  ) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double viewport = constraints.maxHeight;
@@ -240,9 +322,12 @@ class _LetraSincronizadaState extends ConsumerState<LetraSincronizada> {
           // Primer build: la lista ya nace en su sitio.
           _lastActive = active;
           _lastViewport = viewport;
-        } else if (viewport != _lastViewport) {
-          // Cambió el alto (pantalla completa, giro): recoloca sin animar.
+          _lastExtent = _itemExtent;
+        } else if (viewport != _lastViewport || _itemExtent != _lastExtent) {
+          // Cambió el alto (pantalla completa, giro) o el modo (Énfasis da
+          // más sitio a cada verso): recoloca sin animar.
           _lastViewport = viewport;
+          _lastExtent = _itemExtent;
           _lastActive = active;
           _trasElFrame(() => _irA(active, animar: false));
         } else if (active != _lastActive) {
@@ -260,21 +345,71 @@ class _LetraSincronizadaState extends ConsumerState<LetraSincronizada> {
           itemCount: lyrics.synced.length,
           itemBuilder: (BuildContext context, int i) {
             final LyricsLine linea = lyrics.synced[i];
+            final double alto = bilingue ? _itemExtent * 0.62 : _itemExtent - 4;
+            Widget conSegunda(Widget principal) => !bilingue
+                ? principal
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      principal,
+                      // Como en el PC: la traducción (o la pronunciación)
+                      // debajo, en el color secundario y sin cursiva.
+                      if (linea.segunda.isNotEmpty)
+                        Text(
+                          linea.segunda,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: NbFonts.ui,
+                            fontSize: 14 * escala,
+                            fontWeight: FontWeight.w500,
+                            color: c.text2,
+                          ),
+                        ),
+                    ],
+                  );
+            // Énfasis: la activa a 1,45× y el resto a 0,7× y casi
+            // transparente; los versos ya cantados, algo más tenues.
+            final bool viva = i == active;
+            final double escalaLinea = enfasis && viva ? escala * 1.45 : escala;
+            Widget atenuar(Widget w) {
+              final double opacidad = enfasis
+                  ? (viva ? 1 : 0.3)
+                  : (i < active ? 0.55 : 1);
+              final Duration d = NbMotion.of(context, NbMotion.standard);
+              return AnimatedOpacity(
+                opacity: opacidad,
+                duration: d,
+                curve: NbMotion.ease,
+                child: AnimatedScale(
+                  scale: enfasis && !viva ? 0.7 : 1,
+                  duration: d,
+                  curve: NbMotion.ease,
+                  child: w,
+                ),
+              );
+            }
+
             final List<PalabraTiempo>? palabras = lyrics.palabras?[i];
             if (palabras != null) {
               // Por palabra la unidad es la palabra: la línea no se toca entera.
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Center(
-                  child: LineaPorPalabras(
-                    lyrics: lyrics,
-                    indice: i,
-                    palabras: palabras,
-                    activa: i == active,
-                    remota: widget.remota,
-                    escala: escala,
-                    maxWidth: anchoLinea,
-                    maxHeight: _itemExtent - 4,
+                  child: atenuar(
+                    conSegunda(
+                      LineaPorPalabras(
+                        lyrics: lyrics,
+                        indice: i,
+                        palabras: palabras,
+                        activa: viva,
+                        remota: widget.remota,
+                        escala: escalaLinea,
+                        maxWidth: anchoLinea,
+                        maxHeight: alto,
+                      ),
+                    ),
                   ),
                 ),
               );
@@ -299,14 +434,18 @@ class _LetraSincronizadaState extends ConsumerState<LetraSincronizada> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Center(
-                  child: LineaLetra(
-                    texto: texto.isEmpty ? '…' : texto,
-                    activa: i == active,
-                    escala: escala,
-                    maxWidth: anchoLinea,
-                    maxHeight: _itemExtent - 4,
-                    color: c.text3,
-                    colorActiva: c.text,
+                  child: atenuar(
+                    conSegunda(
+                      LineaLetra(
+                        texto: texto.isEmpty ? '…' : texto,
+                        activa: viva,
+                        escala: escalaLinea,
+                        maxWidth: anchoLinea,
+                        maxHeight: alto,
+                        color: c.text3,
+                        colorActiva: c.text,
+                      ),
+                    ),
                   ),
                 ),
               ),

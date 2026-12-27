@@ -16,8 +16,12 @@ import '../features/library/application/playlist_cover_prefetch.dart';
 import '../features/local_media/application/local_media_providers.dart';
 import '../features/player/application/playback.dart';
 import '../features/player/application/player_controller.dart';
+import '../features/player/application/vigilancia_pc.dart';
 import '../features/sync/application/remote_media_provider.dart';
 import '../features/sync/application/sync_controller.dart';
+import '../features/suite/application/suite_providers.dart';
+import '../shared/theme/nb_colors.dart';
+import '../shared/theme/nb_estilo.dart';
 import '../shared/theme/nb_theme.dart';
 import '../shared/theme/theme_controller.dart';
 import '../shared/util/media_source.dart';
@@ -75,6 +79,27 @@ class _NbSoundAppState extends ConsumerState<NbSoundApp> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _solicitarPermisoNotificaciones(),
     );
+    // Los widgets de la pantalla de inicio se pintan con el tema activo.
+    ref.listenManual<String>(themeControllerProvider, (_, String clave) {
+      final NbColors c = nbThemeByKey(clave).colors;
+      unawaited(
+        ref
+            .read(audioHandlerProvider)
+            .sincronizarTemaWidget(
+              fondo: c.bg.toARGB32(),
+              superficie: c.bg2.toARGB32(),
+              superficieAlta: c.bg3.toARGB32(),
+              texto: c.text.toARGB32(),
+              textoSec: c.text2.toARGB32(),
+              acento: c.accent.toARGB32(),
+              tinta: c.ink.toARGB32(),
+            ),
+      );
+    }, fireImmediately: true);
+    // Copias automáticas de lo que solo vive en el teléfono (si tocan).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(ref.read(copiasProvider.notifier).comprobar()),
+    );
     // Escucha y procesa rutas lanzadas desde los widgets de la pantalla de inicio.
     WidgetsBinding.instance.addPostFrameCallback((_) => _revisarRutaWidget());
     _lifecycle = AppLifecycleListener(
@@ -84,6 +109,7 @@ class _NbSoundAppState extends ConsumerState<NbSoundApp> {
         // revisa la música local nueva del teléfono (si la auto-revisión está on).
         if (resumed && !_enPrimerPlano) {
           _sincronizar();
+          unawaited(ref.read(copiasProvider.notifier).comprobar());
           ref.read(localMediaControllerProvider.notifier).revisarSiAuto();
         }
         // Al ir a segundo plano: persiste la sesión del reproductor con la
@@ -99,6 +125,13 @@ class _NbSoundAppState extends ConsumerState<NbSoundApp> {
         if (estado == AppLifecycleState.detached) {
           ref.read(playerControllerProvider.notifier).guardarSesion();
           ref.read(audioHandlerProvider).stop();
+        }
+        // Con el PC como destino, si no responde la música vuelve al teléfono;
+        // solo se decide con la app en pantalla.
+        if (resumed) {
+          ref.read(vigilanciaPcProvider.notifier).alFrente();
+        } else if (estado == AppLifecycleState.paused) {
+          ref.read(vigilanciaPcProvider.notifier).alFondo();
         }
         _enPrimerPlano = resumed;
       },
@@ -193,6 +226,7 @@ class _NbSoundAppState extends ConsumerState<NbSoundApp> {
   @override
   Widget build(BuildContext context) {
     final String themeKey = ref.watch(themeControllerProvider);
+    final NbLenguaje lenguaje = ref.watch(lenguajeProvider);
     final Idioma preferido = ref.watch(idiomaControllerProvider);
     final Idioma idioma = idiomaActivo;
     final router = ref.watch(appRouterProvider);
@@ -206,6 +240,11 @@ class _NbSoundAppState extends ConsumerState<NbSoundApp> {
     ref.listen(modosProvider, (_, _) {});
     // Connect en notificación/lockscreen/teclas de volumen.
     ref.listen(connectSistemaProvider, (_, _) {});
+    ref.listen(vigilanciaPcProvider, (_, _) {});
+    // Y sus botones siguen el modo que suena (radio, en vivo, DJ…).
+    ref.listen(controlesSistemaProvider, (_, _) {});
+    // Puente local con NB Hub Mobile: tablero, órdenes y continuidad.
+    ref.listen(puenteSuiteProvider, (_, _) {});
 
     // Reintenta el prefetch de portadas cuando el sync establece el PC (p. ej. el
     // primer emparejamiento o una sincronización con éxito tras arrancar sin PC).
@@ -245,7 +284,7 @@ class _NbSoundAppState extends ConsumerState<NbSoundApp> {
         return localeDe(idiomaActivo);
       },
       debugShowCheckedModeBanner: false,
-      theme: NbTheme.build(themeKey),
+      theme: NbTheme.build(themeKey, lenguaje),
       routerConfig: router,
       // Atajos de teclado del reproductor (Chromebook/tablets/teléfonos con
       // teclado), por encima del Navigator para capturarlos en cualquier vista.

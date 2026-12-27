@@ -1,5 +1,6 @@
 import '../application/local_media_mapper.dart';
 import 'dart:async';
+import '../../../shared/theme/nb_estilo.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -279,11 +280,11 @@ class _ListaLocalesState extends ConsumerState<_ListaLocales> {
               filled: true,
               fillColor: c.bg2,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(context.estilo.radioFila),
                 borderSide: BorderSide(color: c.line2),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(context.estilo.radioFila),
                 borderSide: BorderSide(color: c.line2),
               ),
             ),
@@ -398,11 +399,7 @@ class _SwitchTile extends StatelessWidget {
               ],
             ),
           ),
-          Switch(
-            value: valor,
-            activeThumbColor: c.accent,
-            onChanged: onChanged,
-          ),
+          Switch(value: valor, onChanged: onChanged),
         ],
       ),
     );
@@ -491,7 +488,7 @@ class _EstadoCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: c.bg2,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(context.estilo.radioFila),
         border: Border.all(color: c.line2),
       ),
       child: Row(

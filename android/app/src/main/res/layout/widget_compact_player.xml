@@ -1,83 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- NB Sound · compacto (2x1 a 4x1): portada, título, destino y controles. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="horizontal"
-    android:background="@drawable/widget_bg_rounded"
-    android:gravity="center_vertical"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp">
-
-    <!-- Carátula / Ícono -->
+    android:layout_height="match_parent">
+    <!-- Fondo con el tema activo (tinte en ejecución). -->
     <ImageView
-        android:id="@+id/widget_cover"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:scaleType="centerCrop"
-        android:src="@mipmap/ic_launcher"
-        android:contentDescription="@string/app_name" />
+        android:id="@+id/widget_fondo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_forma_tarjeta"
+        android:importantForAccessibility="no" />
 
-    <!-- Título y Artista -->
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="8dp">
-
-        <TextView
-            android:id="@+id/widget_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:textColor="@color/widget_text_primary"
-            android:maxLines="1"
-            android:ellipsize="end" />
-
-        <TextView
-            android:id="@+id/widget_artist"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/widget_nada"
-            android:textSize="12sp"
-            android:textColor="@color/widget_text_secondary"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:layout_marginTop="2dp" />
-    </LinearLayout>
-
-    <!-- Controles -->
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:orientation="horizontal"
-        android:gravity="center_vertical">
-
-        <!-- Botón Play/Pausa -->
-        <ImageButton
-            android:id="@+id/widget_btn_play"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="8dp">
+        <ImageView
+            android:id="@+id/compacto_portada"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:scaleType="centerCrop"
+            android:src="@drawable/widget_cover_empty"
+            android:importantForAccessibility="no" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="4dp"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/compacto_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/widget_text_primary"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/compacto_artista"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/widget_nada"
+                android:textSize="12sp"
+                android:textColor="@color/widget_text_secondary"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <ImageView
+                    android:id="@+id/compacto_destino_icono"
+                    android:layout_width="11dp"
+                    android:layout_height="11dp"
+                    android:src="@drawable/ic_widget_phone"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:id="@+id/compacto_destino"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="@string/widget_en_telefono"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/widget_accent"
+                    android:maxLines="1" />
+            </LinearLayout>
+        </LinearLayout>
+        <FrameLayout
+            android:id="@+id/compacto_play"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="@drawable/widget_circle_button"
-            android:src="@drawable/ic_widget_play"
-            android:contentDescription="@string/accion_play_pausa"
-            android:scaleType="centerInside" />
-
-        <!-- Botón Siguiente -->
-        <ImageButton
-            android:id="@+id/widget_btn_next"
+            android:contentDescription="@string/accion_play_pausa">
+            <ImageView
+                android:id="@+id/compacto_play_disco"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:src="@drawable/widget_forma_circulo"
+                android:importantForAccessibility="no" />
+            <ImageView
+                android:id="@+id/compacto_play_icono"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_play"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+        <ImageView
+            android:id="@+id/compacto_siguiente"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:layout_marginStart="6dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:padding="7dp"
+            android:layout_marginStart="2dp"
             android:src="@drawable/ic_widget_next"
-            android:contentDescription="@string/accion_siguiente"
-            android:scaleType="centerInside" />
+            android:contentDescription="@string/accion_siguiente" />
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

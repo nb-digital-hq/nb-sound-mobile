@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nb_sound_mobile/shared/theme/nb_estilo.dart';
 import 'package:nb_sound_mobile/shared/theme/nb_theme.dart';
 import 'package:nb_sound_mobile/shared/widgets/bottom_nav.dart';
 
@@ -7,24 +8,47 @@ import 'package:nb_sound_mobile/shared/widgets/bottom_nav.dart';
 // dependencias de BD/streams (esos flujos se validan con los tests de datos y
 // el recorrido en emulador).
 void main() {
-  testWidgets('BottomNav renderiza los 4 destinos con el tema', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: NbTheme.build('negro_puro'),
-        home: Scaffold(
-          bottomNavigationBar: BottomNav(currentIndex: 0, onTap: (_) {}),
+  // Buscar no está en la barra: es la lupa de la barra superior.
+  for (final NbLenguaje l in NbLenguaje.values) {
+    testWidgets('BottomNav renderiza los 5 destinos en ${l.name}', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NbTheme.build('negro_puro', l),
+          home: Scaffold(
+            bottomNavigationBar: BottomNav(currentIndex: 3, onTap: (_) {}),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byType(BottomNav), findsOneWidget);
-    expect(find.text('Inicio'), findsOneWidget);
-    expect(find.text('Buscar'), findsOneWidget);
-    expect(find.text('Biblioteca'), findsOneWidget);
-    expect(find.text('Playlists'), findsOneWidget);
+      expect(find.byType(BottomNav), findsOneWidget);
+      for (final String t in <String>[
+        'Inicio',
+        'Biblioteca',
+        'Playlists',
+        'Radio',
+        'Fiesta',
+      ]) {
+        expect(find.text(t), findsOneWidget);
+      }
+      expect(find.text('Buscar'), findsNothing);
+    });
+  }
+
+  test('los lenguajes guardan el mismo id que el escritorio', () {
+    expect(NbLenguaje.desde('material'), NbLenguaje.tonal);
+    expect(NbLenguaje.desde('cupertino'), NbLenguaje.suave);
+    expect(NbLenguaje.desde('fluent'), NbLenguaje.nitido);
+    expect(NbLenguaje.desde(null), NbLenguaje.tonal);
+    expect(NbLenguaje.desde('otro'), NbLenguaje.tonal);
+    final NbEstilo n = NbEstilo.de(NbLenguaje.nitido, papel: false);
+    expect(
+      n.radioTarjeta,
+      lessThan(NbEstilo.de(NbLenguaje.tonal, papel: false).radioTarjeta),
+    );
+    expect(n.chipSubrayado, isTrue);
   });
 
   test('catálogo de 100 temas: NB Sound primero y los personales al final', () {
