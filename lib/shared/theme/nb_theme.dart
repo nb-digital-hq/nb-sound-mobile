@@ -227,7 +227,8 @@ abstract final class NbTheme {
           fontWeight: FontWeight.w600,
           color: c.bg,
         ),
-        actionTextColor: c.accent,
+        // Sobre el color del texto el acento no se lee: la acción usa el fondo.
+        actionTextColor: c.bg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         elevation: 4,

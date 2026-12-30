@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n/i18n.dart';
 import '../theme/nb_colors.dart';
 import '../theme/nb_estilo.dart';
 import '../theme/nb_theme.dart';
@@ -178,6 +179,7 @@ class MiniPlayer extends StatelessWidget {
                         if (onCast != null)
                           _MiniControl(
                             icon: AppIcons.cast,
+                            nombre: tr('Reproducir en…'),
                             size: 18,
                             color: c.text2,
                             onPressed: onCast,
@@ -185,12 +187,14 @@ class MiniPlayer extends StatelessWidget {
                         if (onPrev != null)
                           _MiniControl(
                             icon: AppIcons.prev,
+                            nombre: tr('Canción anterior'),
                             size: 18,
                             color: c.text2,
                             onPressed: onPrev,
                           ),
                         _MiniControl(
                           icon: playing ? AppIcons.pause : AppIcons.play,
+                          nombre: playing ? tr('Pausar') : tr('Reproducir'),
                           size: 20,
                           color: c.text,
                           onPressed: onToggle,
@@ -198,6 +202,7 @@ class MiniPlayer extends StatelessWidget {
                         if (onNext != null)
                           _MiniControl(
                             icon: AppIcons.next,
+                            nombre: tr('Canción siguiente'),
                             size: 18,
                             color: c.text2,
                             onPressed: onNext,
@@ -234,12 +239,16 @@ class MiniPlayer extends StatelessWidget {
 class _MiniControl extends StatelessWidget {
   const _MiniControl({
     required this.icon,
+    required this.nombre,
     required this.size,
     required this.color,
     required this.onPressed,
   });
 
   final IconData icon;
+
+  /// Lo que dice un lector de pantalla.
+  final String nombre;
   final double size;
   final Color color;
   final VoidCallback? onPressed;
@@ -251,7 +260,7 @@ class _MiniControl extends StatelessWidget {
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
-      icon: Icon(icon, size: size, color: color),
+      icon: Icon(icon, size: size, color: color, semanticLabel: nombre),
     );
   }
 }

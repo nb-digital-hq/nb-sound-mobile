@@ -150,6 +150,52 @@ void main() {
     },
   );
 
+  test('el PC cambió el archivo: se baja el nuevo encima del viejo', () async {
+    final OfflineStore store = OfflineStore(dir);
+    await store.audioDir.create(recursive: true);
+    await store.audioFile(1).writeAsBytes(<int>[1, 2, 3]);
+
+    final Pista pista = (await db.catalogDao.getPista(1))!;
+    final File f = await repoWith(_AudioAdapter(content)).download(_pc, pista);
+
+    expect(await f.readAsBytes(), content);
+    expect((await db.downloadsDao.getEstado(1))?.hashOk, isTrue);
+  });
+
+  test('una parte de otro archivo no se mezcla con el nuevo', () async {
+    final OfflineStore store = OfflineStore(dir);
+    await store.audioDir.create(recursive: true);
+    await File(
+      '${store.audioFile(1).path}.part',
+    ).writeAsBytes(List<int>.filled(2000, 9));
+
+    final Pista pista = (await db.catalogDao.getPista(1))!;
+    final File f = await repoWith(_AudioAdapter(content)).download(_pc, pista);
+
+    expect(await f.readAsBytes(), content);
+  });
+
+  test(
+    'si el catálogo va por detrás del archivo, no se baja otra vez',
+    () async {
+      await db.catalogDao.upsertPistas(<PistasCompanion>[
+        PistasCompanion.insert(
+          id: const Value(1),
+          titulo: 'X',
+          artistaNombre: 'A',
+          hashSha256: const Value('huella-atrasada'),
+        ),
+      ]);
+      final Pista pista = (await db.catalogDao.getPista(1))!;
+      final DownloadRepository repo = repoWith(_AudioAdapter(content));
+      expect(await repo.fileFor(1).exists(), isFalse);
+
+      await repo.download(_pc, pista);
+
+      expect(await repo.audioVigente(pista), isTrue);
+    },
+  );
+
   test(
     'archivo >1MB: valida con hash head+tail, no del archivo completo',
     () async {

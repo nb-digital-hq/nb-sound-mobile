@@ -1,5 +1,7 @@
 import '../../local_media/application/local_media_mapper.dart';
+
 import 'dart:async';
+
 import '../../../shared/theme/nb_estilo.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -214,7 +216,12 @@ class _Buscador extends StatelessWidget {
           suffixIcon: controller.text.isEmpty
               ? null
               : IconButton(
-                  icon: Icon(AppIcons.close, color: c.text3, size: 17),
+                  icon: Icon(
+                    AppIcons.close,
+                    color: c.text3,
+                    size: 17,
+                    semanticLabel: tr('Borrar'),
+                  ),
                   onPressed: () {
                     controller.clear();
                     onChanged('');
@@ -840,7 +847,12 @@ class _DescargaTile extends ConsumerWidget {
       ),
       trailing: IconButton(
         onPressed: onEliminar,
-        icon: Icon(AppIcons.trash, color: c.text3, size: 20),
+        icon: Icon(
+          AppIcons.trash,
+          color: c.text3,
+          size: 20,
+          semanticLabel: tr('Descargada · quitar'),
+        ),
       ),
     );
   }

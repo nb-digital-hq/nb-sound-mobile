@@ -14,11 +14,21 @@ class SyncStateDao extends DatabaseAccessor<AppDatabase>
 
   static const String kUltimaSyncVersion = 'ultima_sync_version';
 
-  /// Perfil del PC (JSON: nombre + estadísticas), guardado en cada sync.
   /// Cuándo se volvió a pedir por última vez la letra y el karaoke que el PC
   /// no tenía (ISO-8601, UTC).
   static const String kReintentoRecursos = 'reintento_recursos';
 
+  /// Si ya se comparó una vez el audio descargado con la huella del PC (`'1'`).
+  static const String kAudioRevisado = 'audio_revisado';
+
+  /// Prefijo de la huella del catálogo con la que se bajó una pista cuyo audio
+  /// no coincide con ella (`<prefijo><id>`): evita bajarla en cada pasada.
+  static const String kHuellaVista = 'huella_vista:';
+
+  /// Huella del certificado del PC del que es el catálogo guardado.
+  static const String kPcDelCatalogo = 'pc_del_catalogo';
+
+  /// Perfil del PC (JSON: nombre + estadísticas), guardado en cada sync.
   static const String kPerfil = 'perfil';
 
   /// Preferencia "Descargar todo": si es `'1'`, tras cada sync se encola el
@@ -96,6 +106,9 @@ class SyncStateDao extends DatabaseAccessor<AppDatabase>
     )..where((t) => t.clave.equals(clave))).getSingleOrNull();
     return row?.valor;
   }
+
+  Future<void> borrarValor(String clave) =>
+      (delete(syncEstado)..where((t) => t.clave.equals(clave))).go();
 
   Future<void> setValor(String clave, String valor) =>
       into(syncEstado).insertOnConflictUpdate(

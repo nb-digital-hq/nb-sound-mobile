@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/i18n.dart';
 import '../theme/nb_colors.dart';
 import '../theme/nb_theme.dart';
 import '../util/responsive.dart';
@@ -29,7 +30,12 @@ class SubHeader extends StatelessWidget {
             // del navegador anidado no tenía nada que sacar y la flecha no
             // devolvía). Fallback a Inicio si no hay a dónde volver.
             onPressed: onBack ?? () => _volver(context),
-            icon: Icon(AppIcons.back, size: 24, color: c.text),
+            icon: Icon(
+              AppIcons.back,
+              size: 24,
+              color: c.text,
+              semanticLabel: tr('Volver'),
+            ),
           ),
           const SizedBox(width: 4),
           Expanded(

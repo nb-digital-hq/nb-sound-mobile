@@ -91,7 +91,12 @@ class _LibraryFilterBarState extends State<LibraryFilterBar> {
                 prefixIcon: Icon(AppIcons.search, color: c.text3, size: 19),
                 suffixIcon: _hayTexto
                     ? IconButton(
-                        icon: Icon(AppIcons.close, color: c.text3, size: 17),
+                        icon: Icon(
+                          AppIcons.close,
+                          color: c.text3,
+                          size: 17,
+                          semanticLabel: tr('Borrar'),
+                        ),
                         onPressed: _limpiar,
                       )
                     : null,

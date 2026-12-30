@@ -13,7 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.util.Size
-import com.nbsound.nb_sound_mobile.widget.WidgetHelper
+import com.nbsound.nb_sound_mobile.widget.CanalDelWidget
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,9 +24,7 @@ class MainActivity : AudioServiceActivity() {
 
     private val channelName = "com.nbsound/app_icon"
     private val localMediaChannel = "com.nbsound/local_media"
-    private val widgetChannel = "com.nbsound/widget"
     private val pkg = "com.nbsound.nb_sound_mobile"
-    private var initialRoute: String? = null
 
     // Las consultas a MediaStore y la decodificación de carátulas pueden tardar
     // (miles de pistas); se hacen fuera del hilo de UI para no bloquear/ANR. La
@@ -123,55 +121,7 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannel)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "updateWidget" -> {
-                        val title = call.argument<String>("title") ?: "NB Sound"
-                        val artist = call.argument<String>("artist") ?: ""
-                        val album = call.argument<String>("album") ?: ""
-                        val isPlaying = call.argument<Boolean>("isPlaying") ?: false
-                        val artUri = call.argument<String>("artUri")
-                        val enPc = call.argument<Boolean>("enPc") ?: false
-                        ioExecutor.execute {
-                            WidgetHelper.saveTrackState(
-                                applicationContext,
-                                title,
-                                artist,
-                                album,
-                                isPlaying,
-                                artUri,
-                                enPc
-                            )
-                            mainHandler.post { result.success(true) }
-                        }
-                    }
-                    "updateWidgetTheme" -> {
-                        val d = WidgetHelper.Tema.PREDETERMINADO
-                        fun color(clave: String, defecto: Int): Int =
-                            (call.argument<Number>(clave))?.toInt() ?: defecto
-                        val tema = WidgetHelper.Tema(
-                            fondo = color("bg", d.fondo),
-                            superficie = color("surface", d.superficie),
-                            superficieAlta = color("surfaceHigh", d.superficieAlta),
-                            texto = color("text", d.texto),
-                            textoSec = color("textSec", d.textoSec),
-                            acento = color("accent", d.acento),
-                            tinta = color("ink", d.tinta)
-                        )
-                        ioExecutor.execute {
-                            WidgetHelper.saveTheme(applicationContext, tema)
-                            mainHandler.post { result.success(true) }
-                        }
-                    }
-                    "getInitialRoute" -> {
-                        val r = initialRoute
-                        initialRoute = null
-                        result.success(r)
-                    }
-                    else -> result.notImplemented()
-                }
-            }
+        CanalDelWidget.conectar(applicationContext, flutterEngine)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -226,9 +176,9 @@ class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         intent?.getStringExtra("route")?.let {
-            initialRoute = it
+            CanalDelWidget.rutaInicial = it
         }
-        rutaDeEnlace(intent)?.let { initialRoute = it }
+        rutaDeEnlace(intent)?.let { CanalDelWidget.rutaInicial = it }
     }
 
     /**
@@ -242,13 +192,13 @@ class MainActivity : AudioServiceActivity() {
         super.onNewIntent(intent)
         rutaDeEnlace(intent)?.let { route ->
             flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
-                MethodChannel(messenger, widgetChannel).invokeMethod("onNavigateToRoute", route)
+                MethodChannel(messenger, CanalDelWidget.NOMBRE).invokeMethod("onNavigateToRoute", route)
             }
         }
         intent.getStringExtra("route")?.let { route ->
-            initialRoute = route
+            CanalDelWidget.rutaInicial = route
             flutterEngine?.dartExecutor?.binaryMessenger?.let { messenger ->
-                MethodChannel(messenger, widgetChannel).invokeMethod("onNavigateToRoute", route)
+                MethodChannel(messenger, CanalDelWidget.NOMBRE).invokeMethod("onNavigateToRoute", route)
             }
         }
     }

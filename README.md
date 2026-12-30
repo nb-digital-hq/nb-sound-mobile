@@ -118,11 +118,11 @@ Download from the release page and verify against `SHA256SUMS` and its Ed25519 s
 
 | Device | Package |
 |---|---|
-| Most Android phones (64-bit) | `NB-Sound-Mobile-1.1.0-arm64-v8a.apk` |
-| Older 32-bit Android phones | `NB-Sound-Mobile-1.1.0-armeabi-v7a.apk` |
-| Android emulators, Intel/AMD Chromebooks | `NB-Sound-Mobile-1.1.0-x86_64.apk` |
-| Any Android device | `NB-Sound-Mobile-1.1.0-universal.apk` |
-| iPhone and iPad | `NB-Sound-Mobile-1.1.0-ios-unsigned.ipa` (**untested**) |
+| Most Android phones (64-bit) | `NB-Sound-Mobile-1.1.1-arm64-v8a.apk` |
+| Older 32-bit Android phones | `NB-Sound-Mobile-1.1.1-armeabi-v7a.apk` |
+| Android emulators, Intel/AMD Chromebooks | `NB-Sound-Mobile-1.1.1-x86_64.apk` |
+| Any Android device | `NB-Sound-Mobile-1.1.1-universal.apk` |
+| iPhone and iPad | `NB-Sound-Mobile-1.1.1-ios-unsigned.ipa` (**untested**) |
 
 Android 7.0 or later is the verified platform. The iOS build is published **untested on a real device** and
 without an Apple signature: you need to sign it yourself to install it, and iOS will warn about it. Phone music,

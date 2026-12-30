@@ -91,6 +91,7 @@
                 android:importantForAccessibility="no" />
             <ImageView
                 android:id="@+id/compacto_play_icono"
+                android:tint="@color/widget_bg"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_gravity="center"

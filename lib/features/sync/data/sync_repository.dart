@@ -8,6 +8,7 @@ import '../../../data/db/daos/sync_state_dao.dart';
 import '../../../data/db/database.dart';
 import '../../../data/models/history_dto.dart';
 import '../../../data/models/manifest_dto.dart';
+import 'cambio_de_catalogo.dart';
 import 'seleccion_dto.dart';
 import 'sync_mappers.dart';
 
@@ -28,6 +29,7 @@ class SyncResult {
     this.pistasBorradas = const <int>[],
     this.albumsBorrados = const <int>[],
     this.artistasBorrados = const <int>[],
+    this.pistasPorBajar = const <int>[],
   });
 
   final int syncVersion;
@@ -53,6 +55,9 @@ class SyncResult {
   final List<int> pistasBorradas;
   final List<int> albumsBorrados;
   final List<int> artistasBorrados;
+
+  /// Lo que estaba descargado y cambió de número al cambiar de catálogo.
+  final List<int> pistasPorBajar;
 
   int get totalEntidades => pistas + albums + artistas + playlists;
 }
@@ -85,6 +90,7 @@ class SyncRepository {
       pistasBorradas: pull.pistasBorradas.toList(),
       albumsBorrados: pull.albumsBorrados.toList(),
       artistasBorrados: pull.artistasBorrados.toList(),
+      pistasPorBajar: pull.pistasPorBajar.toList(),
     );
   }
 
@@ -122,15 +128,36 @@ class SyncRepository {
     // La primera sync (`since == 0`) trae el catálogo entero: no se recolectan ids
     // de delta (nada descargado que propagar y la lista sería enorme). Los
     // tombstones sí se recolectan siempre (son pocos y borran media huérfana).
-    final int? deltaDesde = since > 0 ? since : null;
+    int? deltaDesde = since > 0 ? since : null;
+    // La identidad del PC es la de su certificado, que solo cambia si es otro o si
+    // empezó de cero.
+    final String pcDeAhora = pc.fingerprint ?? '';
+    final String? pcDeAntes = await db.syncStateDao.getValor(
+      SyncStateDao.kPcDelCatalogo,
+    );
+    final CambioDeCatalogo cambio = CambioDeCatalogo(db);
+    bool otroCatalogo = await cambio.aMedias();
+    if (!otroCatalogo &&
+        since > 0 &&
+        pcDeAntes != null &&
+        pcDeAntes != pcDeAhora) {
+      await cambio.empezar();
+      otroCatalogo = true;
+    }
     // Reparación única: antes, una tumba vieja podía borrar una entidad que el
     // PC había recreado con el mismo id en la misma página, y el delta ya no la
     // volvía a traer. Un catálogo completo, una vez, recupera lo perdido.
     final bool reparar =
         since > 0 &&
-        await db.syncStateDao.getValor(SyncStateDao.kReparacionTumbas) == null;
-    if (reparar) {
+        (pcDeAntes == null ||
+            await db.syncStateDao.getValor(SyncStateDao.kReparacionTumbas) ==
+                null);
+    final int vista = otroCatalogo ? 0 : since;
+    if (reparar || otroCatalogo) {
       since = 0;
+    }
+    if (otroCatalogo) {
+      deltaDesde = -1;
     }
     final _PullStats stats = _PullStats();
 
@@ -140,6 +167,15 @@ class SyncRepository {
         queryParameters: <String, dynamic>{'since': since, 'limit': pageLimit},
       );
       final ManifestDto m = ManifestDto.fromJson(_asMap(res.data));
+      // El PC va por detrás de lo que ya se vio de él: empezó de cero o volvió a una
+      // copia, y los números que ha dado desde entonces son otros.
+      if (!otroCatalogo && m.syncVersionActual < vista) {
+        await cambio.empezar();
+        otroCatalogo = true;
+        deltaDesde = -1;
+        since = 0;
+        continue;
+      }
       await _applyPage(m);
       stats.add(m, deltaDesde: deltaDesde);
 
@@ -148,7 +184,11 @@ class SyncRepository {
         // (reanudable: si una página falla, se reintenta desde el mismo since).
         since = m.nextSince;
       } else {
+        if (otroCatalogo) {
+          stats.cambiar(await cambio.terminar(stats.vivas));
+        }
         await db.syncStateDao.setUltimaSyncVersion(m.syncVersionActual);
+        await db.syncStateDao.setValor(SyncStateDao.kPcDelCatalogo, pcDeAhora);
         if (reparar) {
           await db.syncStateDao.setValor(SyncStateDao.kReparacionTumbas, '1');
         }
@@ -335,6 +375,29 @@ class _PullStats {
   final Set<int> pistasBorradas = <int>{};
   final Set<int> albumsBorrados = <int>{};
   final Set<int> artistasBorrados = <int>{};
+
+  final Set<int> pistasPorBajar = <int>{};
+
+  /// Lo que trae el catálogo, por entidad.
+  Map<String, Set<int>> get vivas {
+    final Map<String, Set<int>> v = <String, Set<int>>{};
+    _ultimaViva.forEach((String k, int version) {
+      if (version >= (_ultimaTumba[k] ?? -1)) {
+        final int i = k.indexOf(':');
+        v
+            .putIfAbsent(k.substring(0, i), () => <int>{})
+            .add(int.parse(k.substring(i + 1)));
+      }
+    });
+    return v;
+  }
+
+  void cambiar(CatalogoCambiado c) {
+    pistasBorradas.addAll(c.pistas);
+    albumsBorrados.addAll(c.albums);
+    artistasBorrados.addAll(c.artistas);
+    pistasPorBajar.addAll(c.porBajar);
+  }
 
   /// Última versión vista de cada entidad en esta sync, viva o borrada: decide
   /// si al final cuenta como borrada (su media se limpia) o como recreada.

@@ -403,7 +403,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         children: <Widget>[
           IconButton(
             onPressed: _cerrar,
-            icon: Icon(AppIcons.chevronDown, color: c.text, size: 26),
+            icon: Icon(
+              AppIcons.chevronDown,
+              color: c.text,
+              size: 26,
+              semanticLabel: tr('Cerrar'),
+            ),
           ),
           Expanded(
             // Tocar "Reproduciendo desde [álbum]" abre el álbum ().
@@ -419,7 +424,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           if (ref.watch(conexionPcProvider) == ConexionEstado.conectado)
             IconButton(
               onPressed: () => mostrarSelectorDestino(context, ref),
-              icon: Icon(AppIcons.cast, color: c.text, size: 22),
+              icon: Icon(
+                AppIcons.cast,
+                color: c.text,
+                size: 22,
+                semanticLabel: tr('Reproducir en…'),
+              ),
             ),
           IconButton(
             tooltip: tr('Más opciones'),
@@ -551,6 +561,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               esFav ? AppIcons.heartFilled : AppIcons.heart,
               color: esFav ? c.accent : c.text2,
               size: 21,
+              semanticLabel: esFav
+                  ? tr('Quitar de favoritas')
+                  : tr('Guardar en favoritas'),
             ),
           ),
       ],
@@ -679,6 +692,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               AppIcons.shuffle,
               color: player.shuffle ? c.accent : c.text2,
               size: 22,
+              semanticLabel: player.shuffle
+                  ? tr('Quitar aleatorio')
+                  : tr('Aleatorio'),
             ),
           ),
         ),
@@ -686,7 +702,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           _controles.saltos,
           IconButton(
             onPressed: ctrl.anterior,
-            icon: Icon(AppIcons.prev, color: c.text, size: 32),
+            icon: Icon(
+              AppIcons.prev,
+              color: c.text,
+              size: 32,
+              semanticLabel: tr('Canción anterior'),
+            ),
           ),
         ),
         Semantics(
@@ -716,7 +737,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           _controles.saltos,
           IconButton(
             onPressed: ctrl.siguiente,
-            icon: Icon(AppIcons.next, color: c.text, size: 32),
+            icon: Icon(
+              AppIcons.next,
+              color: c.text,
+              size: 32,
+              semanticLabel: tr('Canción siguiente'),
+            ),
           ),
         ),
         _hueco(
@@ -729,6 +755,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                   : AppIcons.repeat,
               color: player.repeat == RepeatMode.off ? c.text2 : c.accent,
               size: 22,
+              semanticLabel: switch (player.repeat) {
+                RepeatMode.off => tr('Repetir: no'),
+                RepeatMode.one => tr('Repetir: esta canción'),
+                _ => tr('Repetir: toda la cola'),
+              },
             ),
           ),
         ),

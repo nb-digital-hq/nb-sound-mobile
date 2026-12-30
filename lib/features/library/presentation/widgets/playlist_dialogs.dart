@@ -321,7 +321,12 @@ class _AgregarPistasSheetState extends ConsumerState<_AgregarPistasSheet> {
                   suffixIcon: _q.isEmpty
                       ? null
                       : IconButton(
-                          icon: Icon(AppIcons.close, color: c.text3, size: 18),
+                          icon: Icon(
+                            AppIcons.close,
+                            color: c.text3,
+                            size: 18,
+                            semanticLabel: tr('Borrar'),
+                          ),
                           onPressed: () {
                             _ctrl.clear();
                             setState(() => _q = '');

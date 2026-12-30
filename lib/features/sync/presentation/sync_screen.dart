@@ -445,7 +445,12 @@ class _ScannerState extends ConsumerState<_Scanner> {
           left: 8,
           child: IconButton(
             onPressed: () => ref.read(syncControllerProvider.notifier).cancel(),
-            icon: const Icon(AppIcons.close, color: Colors.white, size: 26),
+            icon: Icon(
+              AppIcons.close,
+              color: Colors.white,
+              size: 26,
+              semanticLabel: tr('Cerrar'),
+            ),
           ),
         ),
         Positioned(
@@ -773,7 +778,7 @@ class _Connected extends ConsumerWidget {
                   const SizedBox(height: 14),
                   _InfoTile(
                     text: tr(
-                      'Sincronizado · {p0} entidades · {p1} borrados · subido {p2} de historial.',
+                      'Sincronizado · Cambios: {p0} · Borrados: {p1} · Historial subido: {p2}',
                       {
                         'p0': s.lastSync!.totalEntidades,
                         'p1': s.lastSync!.tombstones,

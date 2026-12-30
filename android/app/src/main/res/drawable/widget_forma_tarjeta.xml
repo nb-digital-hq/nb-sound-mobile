@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Forma base en blanco: el widget la tiñe con el tema activo. -->
+<!-- Color de fábrica para el selector de widgets de Android; puesto, el widget la tiñe con el tema activo. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="28dp" />
-    <solid android:color="#FFFFFFFF" />
+    <solid android:color="@color/widget_card_bg" />
 </shape>

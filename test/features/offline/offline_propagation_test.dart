@@ -119,6 +119,52 @@ void main() {
       },
     );
 
+    Future<void> descargada(int id, {required String huella}) async {
+      await _crear(store.audioFile(id));
+      await db.catalogDao.upsertPistas(<PistasCompanion>[
+        PistasCompanion.insert(
+          id: Value(id),
+          titulo: 'T$id',
+          artistaNombre: 'A',
+          hashSha256: Value(huella),
+        ),
+      ]);
+      await db.downloadsDao.upsert(
+        DescargasAudioCompanion.insert(
+          pistaId: Value(id),
+          estado: const Value(DownloadEstado.done),
+          actualizadoEn: DateTime.now().toUtc(),
+        ),
+      );
+    }
+
+    // sha256 de 'x', que es lo que escribe [_crear].
+    const String deX =
+        '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881';
+
+    test(
+      'la primera vez revisa todo lo descargado; luego, solo el delta',
+      () async {
+        await descargada(1, huella: deX);
+        await descargada(2, huella: 'de-otra-cancion');
+
+        expect(await prop.aplicar(_result()), <int>{2});
+        expect(await db.downloadsDao.estaDescargada(1), isTrue);
+        // Deja de sonar, pero el archivo sigue ahí hasta que llegue el bueno.
+        expect(await db.downloadsDao.estaDescargada(2), isFalse);
+        expect(await store.audioFile(2).exists(), isTrue);
+
+        await descargada(3, huella: 'de-otra-cancion');
+        expect(await prop.aplicar(_result()), isEmpty);
+        expect(await prop.aplicar(_result(pistasDelta: <int>[1, 3])), <int>{
+          1,
+          3,
+        });
+        expect(await db.downloadsDao.estaDescargada(1), isTrue);
+        expect(await db.downloadsDao.estaDescargada(3), isFalse);
+      },
+    );
+
     test(
       'delta de pista resetea letra/karaoke resueltos a none, conserva el audio '
       'y la marca para re-encolar',

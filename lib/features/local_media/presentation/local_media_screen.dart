@@ -271,7 +271,12 @@ class _ListaLocalesState extends ConsumerState<_ListaLocales> {
               suffixIcon: _query.isEmpty
                   ? null
                   : IconButton(
-                      icon: Icon(AppIcons.close, color: c.text3, size: 18),
+                      icon: Icon(
+                        AppIcons.close,
+                        color: c.text3,
+                        size: 18,
+                        semanticLabel: tr('Borrar'),
+                      ),
                       onPressed: () {
                         _ctrl.clear();
                         _onChanged('');

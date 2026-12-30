@@ -54,5 +54,15 @@ void main() {
   if (citaVer != pub) {
     inf.fallo('CITATION.cff', 'versión $citaVer ≠ $pub');
   }
+  // El actualizador baja el APK de la arquitectura: si llevara un número menor que
+  // el universal, Android rechazaría la actualización a quien instaló ese.
+  if (!File('android/app/build.gradle.kts').readAsStringSync().contains(
+    'variant.outputs.forEach { it.versionCode.set(10000 + flutter.versionCode) }',
+  )) {
+    inf.fallo(
+      'android/app/build.gradle.kts',
+      'los APK de una versión no llevan todos el mismo versionCode',
+    );
+  }
   exit(inf.cerrar());
 }

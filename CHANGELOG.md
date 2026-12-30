@@ -3,6 +3,28 @@
 All notable changes to NB Sound Mobile are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-30
+
+### Fixed
+
+- A widget pressed with the app closed changes to pause while the song plays. It kept offering play.
+- When the queue ends, the player no longer looks like it is still playing, and play starts the queue again. It did nothing.
+- Starting the audio from a widget or the headphones with the app closed no longer leaves the app stuck on its loading
+  screen, and the first tap plays what was on.
+- A downloaded song could play the audio of another one, with the new title and cover, when the PC reused its number or
+  replaced its file. Downloads are now compared with the PC: what differs stops counting as downloaded and is fetched
+  again. Everything already on the phone is checked once.
+- Pairing another PC, or the same one after starting over or restoring a backup, no longer mixes songs or leaves the
+  library without updates. Your phone playlists, history, pending favourites and downloads follow each song to its place in
+  the new library.
+- The widget previews in Android's picker show how each widget looks. They were almost blank.
+- The action in brief notices is readable in every theme.
+- Theme names are shown in English and Portuguese, as on the PC.
+- Every icon button says its name to screen readers, including those of both players. TalkBack only read “button”.
+- The sync summary reads correctly with a single change.
+- Updating from inside the app works for those who installed the universal APK. Android rejected it because the APK for
+  each architecture carried a lower number.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added

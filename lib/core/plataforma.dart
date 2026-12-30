@@ -8,7 +8,7 @@ bool get esAndroid =>
 
 /// Versión de la app. La comprueba `tool/guardianes/version.dart` contra
 /// `pubspec.yaml`, `CHANGELOG.md` y `CITATION.cff`.
-const String kVersionApp = '1.1.0';
+const String kVersionApp = '1.1.1';
 
 /// Edición para tiendas (`--dart-define=NB_STORE=true`): la tienda entrega las
 /// actualizaciones, así que el comprobador y el descargador de APK no existen.

@@ -259,7 +259,12 @@ class RemotePlayerView extends ConsumerWidget {
       children: <Widget>[
         IconButton(
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: Icon(AppIcons.chevronDown, color: c.text, size: 26),
+          icon: Icon(
+            AppIcons.chevronDown,
+            color: c.text,
+            size: 26,
+            semanticLabel: tr('Cerrar'),
+          ),
         ),
         Expanded(
           child: Column(
@@ -315,7 +320,12 @@ class RemotePlayerView extends ConsumerWidget {
         ),
         IconButton(
           onPressed: () => mostrarSelectorDestino(context, ref),
-          icon: Icon(AppIcons.cast, color: c.accent, size: 24),
+          icon: Icon(
+            AppIcons.cast,
+            color: c.accent,
+            size: 24,
+            semanticLabel: tr('Reproducir en…'),
+          ),
         ),
       ],
     );
@@ -370,6 +380,9 @@ class RemotePlayerView extends ConsumerWidget {
               AppIcons.shuffle,
               color: s.estado.aleatorio ? c.accent : c.text2,
               size: 22,
+              semanticLabel: s.estado.aleatorio
+                  ? tr('Quitar aleatorio')
+                  : tr('Aleatorio'),
             ),
           ),
         ),
@@ -377,7 +390,12 @@ class RemotePlayerView extends ConsumerWidget {
           ctl.saltos,
           IconButton(
             onPressed: ctrl.anterior,
-            icon: Icon(AppIcons.prev, color: c.text, size: 32),
+            icon: Icon(
+              AppIcons.prev,
+              color: c.text,
+              size: 32,
+              semanticLabel: tr('Canción anterior'),
+            ),
           ),
         ),
         Consumer(
@@ -401,6 +419,9 @@ class RemotePlayerView extends ConsumerWidget {
               s.estado.reproduciendo ? AppIcons.pause : AppIcons.play,
               color: c.ink,
               size: 34,
+              semanticLabel: s.estado.reproduciendo
+                  ? tr('Pausar')
+                  : tr('Reproducir'),
             ),
           ),
         ),
@@ -408,7 +429,12 @@ class RemotePlayerView extends ConsumerWidget {
           ctl.saltos,
           IconButton(
             onPressed: ctrl.siguiente,
-            icon: Icon(AppIcons.next, color: c.text, size: 32),
+            icon: Icon(
+              AppIcons.next,
+              color: c.text,
+              size: 32,
+              semanticLabel: tr('Canción siguiente'),
+            ),
           ),
         ),
         _hueco(
@@ -423,6 +449,11 @@ class RemotePlayerView extends ConsumerWidget {
                   ? c.text2
                   : c.accent,
               size: 22,
+              semanticLabel: switch (s.estado.modoRepeticion) {
+                ModoRepeticionPc.ninguno => tr('Repetir: no'),
+                ModoRepeticionPc.uno => tr('Repetir: esta canción'),
+                _ => tr('Repetir: toda la cola'),
+              },
             ),
           ),
         ),
@@ -570,6 +601,7 @@ class RemotePlayerView extends ConsumerWidget {
                                       AppIcons.close,
                                       size: 18,
                                       color: c.text3,
+                                      semanticLabel: tr('Quitar de la cola'),
                                     ),
                                     onPressed: () => ctrl.quitarDeCola(i),
                                   ),

@@ -50,12 +50,20 @@ void main() {
     addTearDown(c.dispose);
   }
 
+  /// Espera a que vuelva al teléfono, sin depender de lo cargado que esté el equipo.
+  Future<void> hastaVolver() async {
+    for (int k = 0; k < 300 && destino.vueltas.isEmpty; k++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+
   Future<void> pasan(int ms) =>
       Future<void>.delayed(Duration(milliseconds: ms));
 
   test('al abrir con un PC que no está, vuelve al teléfono y avisa', () async {
     montar();
-    await pasan(140);
+    await hastaVolver();
     expect(destino.vueltas, <bool>[true]);
     expect(c.read(playbackTargetProvider), PlaybackTarget.local);
     expect(c.read(vigilanciaPcProvider), 1);
@@ -79,7 +87,7 @@ void main() {
     await pasan(120);
     expect(destino.vueltas, isEmpty);
     remoto.pc(esta: false);
-    await pasan(140);
+    await hastaVolver();
     expect(destino.vueltas, <bool>[true]);
   });
 
@@ -93,7 +101,7 @@ void main() {
     expect(destino.vueltas, isEmpty);
     v.alFrente();
     expect(remoto.reintentos, 1);
-    await pasan(140);
+    await hastaVolver();
     expect(destino.vueltas, <bool>[true]);
   });
 

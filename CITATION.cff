@@ -8,7 +8,7 @@ type: software
 authors:
   - name: "NB Digital"
   - name: "The NB Sound Mobile Authors"
-version: "1.1.0"
+version: "1.1.1"
 license: Apache-2.0
 repository-code: "https://github.com/nb-digital-hq/nb-sound-mobile"
 keywords:
@@ -18,4 +18,4 @@ keywords:
   - privacy
   - flutter
   - android
-date-released: 2026-12-27
+date-released: 2026-12-30

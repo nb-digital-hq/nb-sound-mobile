@@ -56,7 +56,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
       }
       if (index != null && index >= 0 && index < q.length) {
         mediaItem.add(q[index]);
-        _syncWidget(player.playing);
+        _syncWidget(_suena);
       }
     });
     // Invariante de Connect: mientras el destino sea el PC el teléfono no suena.
@@ -228,6 +228,8 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   }) async {
     final int ordenReproduccion = _ordenReproduccion;
     final int cola = ++_cola;
+    if (_reproducirAlCargar) autoPlay = true;
+    _reproducirAlCargar = false;
     final List<MediaItem> items = pistas
         .map(_toMediaItem)
         .toList(growable: false);
@@ -396,16 +398,37 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
 
   int _ordenReproduccion = 0;
 
+  /// Se pidió reproducir sin cola: el widget o los auriculares arrancan la app y
+  /// su orden llega antes que la sesión guardada. Suena en cuanto se cargue.
+  bool _reproducirAlCargar = false;
+
   Future<void> _reproducir(int orden) async {
     final AudioPlayer? player = _player;
     if (player == null || _destinoPc) return;
     try {
       if (_fuenteFallo || player.processingState == ProcessingState.idle) {
-        if (player.sequence.isEmpty) return;
+        if (player.sequence.isEmpty) {
+          _reproducirAlCargar = true;
+          return;
+        }
         await player.load();
         if (orden != _ordenReproduccion) return;
       }
       _fuenteFallo = false;
+      // Con la cola terminada, o guardada en su final, reproducir la empieza otra vez.
+      final Duration? dura = player.duration;
+      final bool alFinal =
+          !player.hasNext &&
+          dura != null &&
+          dura > Duration.zero &&
+          player.position >= dura - const Duration(milliseconds: 300);
+      if (alFinal || player.processingState == ProcessingState.completed) {
+        await player.seek(
+          Duration.zero,
+          index: player.effectiveIndices.firstOrNull,
+        );
+        if (orden != _ordenReproduccion) return;
+      }
       await player.play();
     } on PlayerException {
       _fuenteFallo = true;
@@ -434,7 +457,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
       nq[idx] = updated;
       queue.add(nq);
     }
-    _syncWidget(_player?.playing ?? false);
+    _syncWidget(_suena);
   }
 
   /// Añade [p] al final de la cola (la fuente ya viene resuelta del controlador).
@@ -638,6 +661,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> pause() async {
+    _reproducirAlCargar = false;
     if (_destinoPc) {
       _connect?.pause();
     } else {
@@ -1003,12 +1027,22 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
 
   Future<void> dispose() async => _player?.dispose();
 
+  /// Si el teléfono suena de verdad. Al acabar la cola el motor sigue «en marcha»,
+  /// pero ya no suena nada.
+  bool get _suena {
+    final AudioPlayer? player = _player;
+    return intercambiandoFuente ||
+        (player != null &&
+            player.playing &&
+            player.processingState != ProcessingState.completed);
+  }
+
   void _broadcastState(PlaybackEvent event) {
     final AudioPlayer? player = _player;
     if (player == null || _destinoPc) {
       return;
     }
-    final bool playing = player.playing || intercambiandoFuente;
+    final bool playing = _suena;
     playbackState.add(
       playbackState.value.copyWith(
         controls: <MediaControl>[
@@ -1046,6 +1080,7 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
   );
 
   (String, String, String, bool, String?, bool)? _estadoWidget;
+  int _reintentosWidget = 0;
 
   Future<void> _syncWidget(bool isPlaying) async {
     if (kIsWeb || !Platform.isAndroid) return;
@@ -1070,7 +1105,15 @@ class NbAudioHandler extends BaseAudioHandler with SeekHandler {
         'enPc': datos.$6,
       });
     } catch (_) {
-      if (_estadoWidget == datos) _estadoWidget = null;
+      if (_estadoWidget != datos) return;
+      _estadoWidget = null;
+      // Recién arrancado sin pantalla, el canal tarda un momento en estar.
+      if (_reintentosWidget >= 5) return;
+      _reintentosWidget++;
+      Timer(
+        const Duration(seconds: 2),
+        () => _syncWidget(playbackState.value.playing),
+      );
     }
   }
 

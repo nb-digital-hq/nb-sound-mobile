@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
+import com.nbsound.nb_sound_mobile.widget.CanalDelWidget
 import com.nbsound.nb_sound_mobile.widget.WidgetHelper
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
@@ -39,7 +40,11 @@ import java.io.File
  */
 class SuitePuente : ContentProvider() {
 
-    override fun onCreate(): Boolean = true
+    // Se crea con el proceso, lo arranque quien lo arranque.
+    override fun onCreate(): Boolean {
+        context?.let { CanalDelWidget.vigilar(it) }
+        return true
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         val c = context ?: return error("SUITE_NO_CONTEXT")

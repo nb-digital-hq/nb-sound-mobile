@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/security/secure_store.dart';
 import '../../../data/db/daos/assets_dao.dart';
+import '../../../data/db/daos/sync_state_dao.dart';
 import '../../../data/db/database.dart';
 import '../../lyrics/data/lyrics_models.dart';
 import 'offline_store.dart';
@@ -127,28 +128,26 @@ class DownloadRepository {
     void Function(int received, int? total)? onProgress,
   }) async {
     final File dest = fileFor(pista.id);
-    if (await dest.exists()) {
+    if (await dest.exists() && await audioVigente(pista)) {
       await _mark(pista.id, DownloadEstado.done, hashOk: true);
       return dest;
     }
     await store.audioDir.create(recursive: true);
 
-    final _Transferencia t = await _conReintentos(
-      () => _descargarStream(
-        pc,
-        '/api/v1/track/${pista.id}/audio',
-        dest,
-        onProgress: onProgress,
-        onStart: (int start) =>
-            _mark(pista.id, DownloadEstado.downloading, bytes: start),
-        onPersist: (int recibidos, int? total) => _mark(
-          pista.id,
-          DownloadEstado.downloading,
-          bytes: recibidos,
-          total: total,
-        ),
-      ),
-    );
+    // Lo que quedó de una descarga cortada puede ser de otro archivo si el PC lo
+    // cambió entretanto: si la mezcla no cuadra, se baja entera una vez.
+    final bool reanudada = await _partOf(dest).exists();
+    _Transferencia t = await _bajarAudio(pc, pista, dest, onProgress);
+    String? expected = t.hash ?? pista.hashSha256;
+    String? actual;
+    if (expected != null && expected.isNotEmpty) {
+      actual = await _hashHeadTail(dest);
+      if (reanudada && actual.toLowerCase() != expected.toLowerCase()) {
+        t = await _bajarAudio(pc, pista, dest, onProgress);
+        expected = t.hash ?? pista.hashSha256;
+        actual = await _hashHeadTail(dest);
+      }
+    }
 
     // Verificación de integridad. El PC define `hash_sha256` / `X-NB-Sound-Hash`
     // como SHA256 de los primeros 512KB + los últimos 512KB del archivo (hash de
@@ -157,12 +156,10 @@ class DownloadRepository {
     // descarta el archivo: TLS ya garantiza la integridad de transporte y el
     // tamaño se valida por Range, así que se conserva y se marca `hashOk=false`
     // ("descargado, no verificado"). hashOk=null si el PC no envió hash.
-    final String? expected = t.hash ?? pista.hashSha256;
-    bool? hashOk;
-    if (expected != null && expected.isNotEmpty) {
-      final String actual = await _hashHeadTail(dest);
-      hashOk = actual.toLowerCase() == expected.toLowerCase();
-    }
+    final bool? hashOk = actual == null
+        ? null
+        : actual.toLowerCase() == expected!.toLowerCase();
+    await _recordarHuella(pista, actual);
     await _mark(
       pista.id,
       DownloadEstado.done,
@@ -171,6 +168,65 @@ class DownloadRepository {
       hashOk: hashOk,
     );
     return dest;
+  }
+
+  Future<_Transferencia> _bajarAudio(
+    PairedPc pc,
+    Pista pista,
+    File dest,
+    void Function(int received, int? total)? onProgress,
+  ) => _conReintentos(
+    () => _descargarStream(
+      pc,
+      '/api/v1/track/${pista.id}/audio',
+      dest,
+      onProgress: onProgress,
+      onStart: (int start) =>
+          _mark(pista.id, DownloadEstado.downloading, bytes: start),
+      onPersist: (int recibidos, int? total) => _mark(
+        pista.id,
+        DownloadEstado.downloading,
+        bytes: recibidos,
+        total: total,
+      ),
+    ),
+  );
+
+  /// Si el audio guardado de [pista] sigue siendo el que tiene el PC. El PC puede
+  /// cambiar el archivo de una canción, o dar el número de una borrada a otra
+  /// nueva: sin mirarlo sonaría la de antes con el título y la portada de ahora.
+  Future<bool> audioVigente(Pista pista) async {
+    final String huella = (pista.hashSha256 ?? '').toLowerCase();
+    if (huella.isEmpty) {
+      return true; // el PC no la dice: no hay con qué comparar
+    }
+    if (await db.syncStateDao.getValor(_claveHuella(pista.id)) == huella) {
+      return true; // ya se bajó con esta huella y el PC sirve otra: es la buena
+    }
+    return (await _hashHeadTail(fileFor(pista.id))).toLowerCase() == huella;
+  }
+
+  static String _claveHuella(int id) => '${SyncStateDao.kHuellaVista}$id';
+
+  /// Apunta la huella del catálogo si lo recién bajado no coincide con ella
+  /// (puede ir por detrás del archivo), y la olvida si coincide.
+  Future<void> _recordarHuella(Pista pista, String? actual) async {
+    final String huella = (pista.hashSha256 ?? '').toLowerCase();
+    if (huella.isEmpty || actual == null || actual.toLowerCase() == huella) {
+      await db.syncStateDao.borrarValor(_claveHuella(pista.id));
+    } else {
+      await db.syncStateDao.setValor(_claveHuella(pista.id), huella);
+    }
+  }
+
+  /// Deja [pistaId] pendiente de bajar otra vez, sin borrar todavía lo que hay:
+  /// deja de contar como descargada, así que no suena, y se reemplaza al llegar.
+  Future<void> marcarAudioCambiado(int pistaId) async {
+    final File parte = _partOf(fileFor(pistaId));
+    if (await parte.exists()) {
+      await parte.delete();
+    }
+    await _mark(pistaId, DownloadEstado.pending);
   }
 
   /// Descarga (o reanuda) la actuación de una playlist del DJ en su revisión
@@ -534,6 +590,7 @@ class DownloadRepository {
       }
     }
     await db.downloadsDao.eliminar(pistaId);
+    await db.syncStateDao.borrarValor(_claveHuella(pistaId));
   }
 
   Future<void> _mark(

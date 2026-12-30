@@ -404,7 +404,12 @@ class _PresetGuardadoChip extends StatelessWidget {
             customBorder: const CircleBorder(),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(2, 9, 12, 9),
-              child: Icon(AppIcons.close, size: 15, color: c.text3),
+              child: Icon(
+                AppIcons.close,
+                size: 15,
+                color: c.text3,
+                semanticLabel: tr('Quitar'),
+              ),
             ),
           ),
         ],

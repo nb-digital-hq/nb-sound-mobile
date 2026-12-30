@@ -341,7 +341,12 @@ class _Header extends StatelessWidget {
           IconButton(
             onPressed: () =>
                 context.canPop() ? context.pop() : context.go('/inicio'),
-            icon: Icon(AppIcons.back, color: c.text, size: 24),
+            icon: Icon(
+              AppIcons.back,
+              color: c.text,
+              size: 24,
+              semanticLabel: tr('Volver'),
+            ),
           ),
           Expanded(
             child: Text(

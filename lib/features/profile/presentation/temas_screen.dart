@@ -146,7 +146,7 @@ class _ThemeChip extends StatelessWidget {
     return Semantics(
       selected: active,
       button: true,
-      label: def.label,
+      label: tr(def.label),
       excludeSemantics: true,
       child: Material(
         // Sin borde en reposo: la jerarquía la da el tono de la superficie.
@@ -178,9 +178,8 @@ class _ThemeChip extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  // El nombre del tema es propio y no se traduce.
                   child: AutoFitText(
-                    def.label,
+                    tr(def.label),
                     minFontSize: 11,
                     stepGranularity: 0.5,
                     style: TextStyle(

@@ -11,7 +11,7 @@ import com.nbsound.nb_sound_mobile.R
 /**
  * Piezas comunes de los widgets: todos se pintan con la paleta del tema activo
  * de la suite y muestran dónde suena la música (este teléfono o el PC). Las
- * formas son blancas y se tiñen aquí, porque las RemoteViews no admiten temas
+ * formas traen el color de fábrica y se tiñen aquí, porque las RemoteViews no admiten temas
  * dinámicos propios en todas las versiones de Android.
  */
 object WidgetPintor {

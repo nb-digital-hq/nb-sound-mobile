@@ -140,6 +140,7 @@
                 android:importantForAccessibility="no" />
             <ImageView
                 android:id="@+id/grande_play_icono"
+                android:tint="@color/widget_bg"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:layout_gravity="center"

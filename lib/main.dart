@@ -52,11 +52,13 @@ Future<void> main() async {
 
   // Teléfonos solo en vertical (): en horizontal la barra inferior y
   // el mini player dejaban sin sitio al contenido. Tablets/Chromebooks rotan.
-  await SystemChrome.setPreferredOrientations(
+  // Sin esperarla: si es el widget o los auriculares quien arranca la app, no hay
+  // pantalla, Android no contesta y el arranque se quedaría aquí para siempre.
+  SystemChrome.setPreferredOrientations(
     soloVertical(PlatformDispatcher.instance.views.first)
         ? const <DeviceOrientation>[DeviceOrientation.portraitUp]
         : const <DeviceOrientation>[],
-  );
+  ).ignore();
 
   final AppDatabase database = AppDatabase();
   final bool demoRecienSembrada = await applyDevSeedIfEmpty(database);

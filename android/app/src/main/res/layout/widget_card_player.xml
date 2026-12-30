@@ -159,6 +159,7 @@
                 android:importantForAccessibility="no" />
             <ImageView
                 android:id="@+id/tarjeta_play_icono"
+                android:tint="@color/widget_bg"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_gravity="center"

@@ -19,9 +19,9 @@ import '../data/offline_store.dart';
 ///   la capa de descargas los vuelva a bajar con el contenido nuevo (p. ej. una
 ///   canción que no tenía portada/letra y ahora sí, o un karaoke recién generado).
 ///
-/// El audio principal NO se resetea ante un cambio de metadata: el archivo rara
-/// vez cambia en un re-etiquetado (solo la fila del catálogo) y rebajarlo en cada
-/// cambio sería caro; un mismatch de hash ya se trata de forma no fatal.
+/// El audio principal solo se vuelve a bajar si su huella ya no es la del PC:
+/// rebajarlo en cada cambio de datos sería caro, y no mirarlo dejaba sonando la
+/// canción de antes con el título y la portada de la nueva.
 class OfflinePropagation {
   OfflinePropagation({
     required this.db,
@@ -39,7 +39,10 @@ class OfflinePropagation {
   /// recurso no aborta el resto.
   Future<Set<int>> aplicar(SyncResult resultado) async {
     await _borrarTombstones(resultado);
-    return _resetearCambios(resultado);
+    return <int>{
+      ...await _resetearCambios(resultado),
+      ...resultado.pistasPorBajar,
+    };
   }
 
   // ── Borrados reales ────────────────────────────────────────────────────────
@@ -90,6 +93,8 @@ class OfflinePropagation {
       }
     }
 
+    aReencolar.addAll(await _audioCambiado(r.pistasDelta));
+
     // Letra o karaoke que el PC aún no tenía cuando se pidieron: generarlos
     // allí no siempre cambia la pista, así que se vuelven a pedir, como mucho
     // una vez al día para no reencolar toda la biblioteca en cada sync.
@@ -124,6 +129,37 @@ class OfflinePropagation {
     await _resetearAssets(AssetTipo.artist, r.artistasDelta);
 
     return aReencolar;
+  }
+
+  /// Las pistas descargadas cuyo audio ya no es el del PC, que quedan pendientes.
+  /// La primera vez se miran todas: las versiones anteriores no lo comprobaban.
+  Future<Set<int>> _audioCambiado(List<int> delta) async {
+    final bool revisado =
+        await db.syncStateDao.getValor(SyncStateDao.kAudioRevisado) == '1';
+    final List<int> descargadas = <int>[
+      for (final DescargaAudio d
+          in revisado
+              ? await db.downloadsDao.getEstadosPorIds(delta)
+              : await db.downloadsDao.watchTodas().first)
+        if (d.estado == DownloadEstado.done) d.pistaId,
+    ];
+    final Map<int, Pista> pistas = await db.catalogDao.getPistasPorIds(
+      descargadas,
+    );
+    final Set<int> cambiadas = <int>{};
+    for (final Pista p in pistas.values) {
+      await _ignorarIo(() async {
+        if (await store.audioFile(p.id).exists() &&
+            !await downloads.audioVigente(p)) {
+          await downloads.marcarAudioCambiado(p.id);
+          cambiadas.add(p.id);
+        }
+      });
+    }
+    if (!revisado) {
+      await db.syncStateDao.setValor(SyncStateDao.kAudioRevisado, '1');
+    }
+    return cambiadas;
   }
 
   Future<void> _resetearAssets(String tipo, List<int> refIds) async {

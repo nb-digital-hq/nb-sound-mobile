@@ -106,12 +106,12 @@ void main() {
   }
   // Los nombres de los temas se traducen al mostrarse (tr(def.label)).
   final String temas = File(
-    'lib/shared/theme/nb_theme.dart',
+    'lib/shared/theme/temas_suite.dart',
   ).readAsStringSync();
   for (final RegExpMatch m in RegExp(
     r"_def\(\s*'[^']*',\s*'((?:[^'\\]|\\.)*)'",
   ).allMatches(temas)) {
-    usos.putIfAbsent(m.group(1)!, () => 'lib/shared/theme/nb_theme.dart');
+    usos.putIfAbsent(m.group(1)!, () => 'lib/shared/theme/temas_suite.dart');
   }
   for (final String idioma in <String>['en', 'pt']) {
     final String ruta = 'lib/core/i18n/$idioma.dart';

@@ -203,6 +203,7 @@ class _BuscarScreenState extends ConsumerState<BuscarScreen> {
                               AppIcons.close,
                               color: c.text3,
                               size: 18,
+                              semanticLabel: tr('Borrar'),
                             ),
                             onPressed: _limpiar,
                           ),
@@ -703,7 +704,12 @@ class _RecienteTile extends StatelessWidget {
         ),
       ),
       trailing: IconButton(
-        icon: Icon(AppIcons.close, color: c.text3, size: 18),
+        icon: Icon(
+          AppIcons.close,
+          color: c.text3,
+          size: 18,
+          semanticLabel: tr('Borrar'),
+        ),
         onPressed: onBorrar,
       ),
     );

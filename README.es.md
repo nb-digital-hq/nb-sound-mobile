@@ -122,11 +122,11 @@ Descarga desde la página de publicaciones y comprueba con `SHA256SUMS` y su fir
 
 | Dispositivo | Paquete |
 |---|---|
-| Casi todos los teléfonos Android (64 bits) | `NB-Sound-Mobile-1.1.0-arm64-v8a.apk` |
-| Teléfonos Android antiguos de 32 bits | `NB-Sound-Mobile-1.1.0-armeabi-v7a.apk` |
-| Emuladores, Chromebook con Intel o AMD | `NB-Sound-Mobile-1.1.0-x86_64.apk` |
-| Cualquier dispositivo Android | `NB-Sound-Mobile-1.1.0-universal.apk` |
-| iPhone y iPad | `NB-Sound-Mobile-1.1.0-ios-unsigned.ipa` (**sin probar**) |
+| Casi todos los teléfonos Android (64 bits) | `NB-Sound-Mobile-1.1.1-arm64-v8a.apk` |
+| Teléfonos Android antiguos de 32 bits | `NB-Sound-Mobile-1.1.1-armeabi-v7a.apk` |
+| Emuladores, Chromebook con Intel o AMD | `NB-Sound-Mobile-1.1.1-x86_64.apk` |
+| Cualquier dispositivo Android | `NB-Sound-Mobile-1.1.1-universal.apk` |
+| iPhone y iPad | `NB-Sound-Mobile-1.1.1-ios-unsigned.ipa` (**sin probar**) |
 
 Android 7.0 o posterior es la plataforma verificada. La edición de iOS se publica **sin probar en un dispositivo
 real** y sin firma de Apple: hay que firmarla para instalarla, e iOS mostrará avisos. La música del teléfono, el

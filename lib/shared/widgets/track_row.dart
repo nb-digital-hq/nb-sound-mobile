@@ -154,7 +154,12 @@ class TrackRow extends StatelessWidget {
             IconButton(
               onPressed: onMore,
               visualDensity: VisualDensity.compact,
-              icon: Icon(AppIcons.moreV, size: 18, color: c.text3),
+              icon: Icon(
+                AppIcons.moreV,
+                size: 18,
+                color: c.text3,
+                semanticLabel: tr('Más opciones'),
+              ),
             ),
           ],
         ),
